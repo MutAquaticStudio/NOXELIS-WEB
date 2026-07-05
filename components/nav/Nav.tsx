@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCart, useCartUI, cartCount } from "@/lib/cart";
 
-/* Section anchors are rooted ("/#system") so they work from any
-   route — the prototype's hash router did this implicitly. */
 const LINKS = [
-  { href: "/#system", label: "SYSTEM" },
-  { href: "/#collection", label: "COLLECTION" },
-  { href: "/#formula", label: "FORMULA" },
-  { href: "/#about", label: "ABOUT" },
+  { href: "/system", label: "SYSTEM" },
+  { href: "/collection", label: "COLLECTION" },
+  { href: "/formula", label: "FORMULA" },
+  { href: "/about", label: "ABOUT" },
 ];
 
 export function Nav({
@@ -20,6 +19,7 @@ export function Nav({
   menuOpen: boolean;
   onToggleMenu: () => void;
 }) {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const count = useCart((s) => cartCount(s.lines));
   const openCart = useCartUI((s) => s.openCart);
@@ -46,12 +46,17 @@ export function Nav({
 
   return (
     <header className={scrolled ? "nav scrolled" : "nav"} id="nav">
-      <Link className="nav-brand" href="/#top">
+      <Link className="nav-brand" href="/">
         NØXELIS<em>OS v2.6</em>
       </Link>
       <nav className="nav-links" aria-label="Primary">
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href}>
+          <Link
+            key={l.href}
+            href={l.href}
+            className={pathname === l.href ? "active" : undefined}
+            aria-current={pathname === l.href ? "page" : undefined}
+          >
             {l.label}
           </Link>
         ))}

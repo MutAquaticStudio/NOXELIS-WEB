@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 
-/* Rooted anchors ("/#system") so the menu works from any route. */
 const ITEMS = [
-  { href: "/#system", idx: "01", label: "SYSTEM" },
-  { href: "/#collection", idx: "02", label: "COLLECTION" },
-  { href: "/#formula", idx: "03", label: "FORMULA" },
-  { href: "/#about", idx: "05", label: "ABOUT" },
+  { href: "/system", idx: "01", label: "SYSTEM" },
+  { href: "/collection", idx: "02", label: "COLLECTION" },
+  { href: "/formula", idx: "03", label: "FORMULA" },
+  { href: "/about", idx: "05", label: "ABOUT" },
 ];
 
 export function MobileMenu({ onNavigate }: { onNavigate: () => void }) {
