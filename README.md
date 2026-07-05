@@ -11,7 +11,7 @@ it is the source of truth for visuals, copy, motion and data shapes.
 
 | Piece | Where | Notes |
 |---|---|---|
-| Site (static export) | Cloudflare Pages — **https://noxelis.pages.dev** | `npm run build` → `out/` |
+| Site (static export) | Cloudflare Pages — **https://noxelis.co** (also **https://noxelis.pages.dev**) | `npm run build` → `out/` |
 | Orders API | Worker **https://noxelis-orders-api.m-thuanwork.workers.dev** (`workers/orders-api`) | POST/GET `/api/orders` |
 | Orders DB | D1 `noxelis-orders` (APAC) | schema in `workers/orders-api/schema.sql` |
 | Commerce switch | `lib/commerce.ts` | the only backend touchpoint |
