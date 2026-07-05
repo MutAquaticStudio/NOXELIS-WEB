@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# wrangler local state
+.wrangler/

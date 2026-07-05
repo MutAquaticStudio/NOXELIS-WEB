@@ -4,14 +4,29 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart, useCartUI, cartSubtotal } from "@/lib/cart";
 import { byId, money } from "@/lib/products";
-import { CommerceAdapter } from "@/lib/commerce";
+import { CommerceAdapter, type CheckoutDetails } from "@/lib/commerce";
+import {
+  PAYMENT_OPTIONS,
+  BANK_TRANSFER_DETAILS,
+  COD_NOTE,
+  type PaymentMethod,
+} from "@/lib/payment";
 import { BottleArt } from "@/components/catalog/BottleArt";
 import { CornerBrackets } from "@/components/hero/CornerBrackets";
 
 type Checkout =
   | { phase: "idle" }
+  | { phase: "form"; error?: string }
   | { phase: "running"; log: string[] }
-  | { phase: "done"; orderId: string };
+  | { phase: "done"; orderId: string; paymentMethod: PaymentMethod };
+
+const EMPTY_FORM = {
+  name: "",
+  email: "",
+  phone: "",
+  address: "",
+  note: "",
+};
 
 export function CartDrawer() {
   const router = useRouter();
@@ -23,6 +38,8 @@ export function CartDrawer() {
   const cartOpen = useCartUI((s) => s.cartOpen);
   const closeCart = useCartUI((s) => s.closeCart);
   const [checkout, setCheckout] = useState<Checkout>({ phase: "idle" });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [payment, setPayment] = useState<PaymentMethod>("BANK_TRANSFER");
   const closeRef = useRef<HTMLButtonElement>(null);
 
   /* rehydrate the sessionStorage cart after mount (skipHydration) */
@@ -49,8 +66,7 @@ export function CartDrawer() {
     return () => removeEventListener("keydown", onKey, { capture: true });
   }, [cartOpen, closeCart]);
 
-  /* mirror the prototype's renderCart(): any cart mutation while a
-     finished order is showing resets the foot (render-adjust) */
+  /* any cart mutation while a finished order is showing resets the foot */
   const [seenLines, setSeenLines] = useState(lines);
   if (lines !== seenLines) {
     setSeenLines(lines);
@@ -58,18 +74,54 @@ export function CartDrawer() {
   }
 
   const runCheckout = async () => {
+    const details: CheckoutDetails = {
+      customer: {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || undefined,
+        address: form.address.trim(),
+        note: form.note.trim() || undefined,
+      },
+      paymentMethod: payment,
+    };
+    if (details.customer.name.length < 2) {
+      setCheckout({ phase: "form", error: "NAME REQUIRED" });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.customer.email)) {
+      setCheckout({ phase: "form", error: "VALID EMAIL REQUIRED" });
+      return;
+    }
+    if (details.customer.address.length < 8) {
+      setCheckout({ phase: "form", error: "SHIPPING ADDRESS REQUIRED" });
+      return;
+    }
     setCheckout({ phase: "running", log: [] });
-    const res = await CommerceAdapter.checkout(lines, (step) => {
-      setCheckout((c) =>
-        c.phase === "running" ? { ...c, log: [...c.log, `${step} ▸ OK`] } : c
-      );
-    });
-    setCheckout({ phase: "done", orderId: res.orderId });
+    const res = await CommerceAdapter.checkout(
+      lines,
+      (step) => {
+        setCheckout((c) =>
+          c.phase === "running" ? { ...c, log: [...c.log, `${step} ▸ OK`] } : c
+        );
+      },
+      details
+    );
+    if (!res.ok) {
+      setCheckout({ phase: "form", error: res.error ?? "TRANSMISSION FAILED" });
+      return;
+    }
+    setCheckout({ phase: "done", orderId: res.orderId, paymentMethod: payment });
   };
 
   const joined = lines
     .map((l) => ({ ...l, p: byId(l.id) }))
     .filter((l): l is typeof l & { p: NonNullable<ReturnType<typeof byId>> } => !!l.p);
+
+  const field = (key: keyof typeof EMPTY_FORM) => ({
+    value: form[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm((f) => ({ ...f, [key]: e.target.value })),
+  });
 
   return (
     <>
@@ -84,7 +136,7 @@ export function CartDrawer() {
           </button>
         </div>
         <div className="drawer-body">
-          {joined.length === 0 ? (
+          {joined.length === 0 && checkout.phase !== "done" ? (
             <div className="cart-empty">
               <p>
                 MANIFEST EMPTY
@@ -96,7 +148,7 @@ export function CartDrawer() {
                 className="btn"
                 onClick={() => {
                   closeCart();
-                  router.push("/#collection");
+                  router.push("/collection");
                 }}
               >
                 <CornerBrackets />
@@ -136,45 +188,114 @@ export function CartDrawer() {
           )}
         </div>
         <div className="drawer-foot">
-          {joined.length > 0 && checkout.phase !== "done" && (
+          {joined.length > 0 && (checkout.phase === "idle" || checkout.phase === "form" || checkout.phase === "running") && (
+            <div className="sub-row mono">
+              <span>SUBTOTAL</span>
+              <b>
+                {money(cartSubtotal(lines))}{" "}
+                <span style={{ fontSize: 9, color: "var(--dim)" }}>USD</span>
+              </b>
+            </div>
+          )}
+
+          {joined.length > 0 && checkout.phase === "idle" && (
             <>
-              <div className="sub-row mono">
-                <span>SUBTOTAL</span>
-                <b>
-                  {money(cartSubtotal(lines))}{" "}
-                  <span style={{ fontSize: 9, color: "var(--dim)" }}>USD</span>
-                </b>
-              </div>
               <div className="ship-note mono">SHIPPING &amp; DUTIES CALCULATED AT TRANSMISSION</div>
-              <button
-                className="btn solid checkout-btn"
-                onClick={runCheckout}
-                disabled={checkout.phase === "running"}
-                style={checkout.phase === "running" ? { opacity: 0.35 } : undefined}
-              >
+              <button className="btn solid checkout-btn" onClick={() => setCheckout({ phase: "form" })}>
                 <CornerBrackets />
                 SECURE CHECKOUT
               </button>
               <div className="gateway-note mono">
-                TLS 1.3 {"//"} GATEWAY: MOCK — ADAPTER READY FOR SHOPIFY / MEDUSA
+                TLS 1.3 {"//"} GATEWAY: {CommerceAdapter.provider.toUpperCase()} — WORKERS + D1
               </div>
-              {checkout.phase === "running" && (
-                <div className="checkout-log">
-                  {checkout.log.map((l) => (
-                    <div key={l}>{l}</div>
-                  ))}
-                </div>
-              )}
             </>
           )}
+
+          {joined.length > 0 && checkout.phase === "form" && (
+            <form
+              className="checkout-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                runCheckout();
+              }}
+            >
+              <label>
+                NAME
+                <input required minLength={2} autoComplete="name" {...field("name")} />
+              </label>
+              <label>
+                EMAIL
+                <input required type="email" autoComplete="email" {...field("email")} />
+              </label>
+              <label>
+                PHONE (OPTIONAL)
+                <input autoComplete="tel" {...field("phone")} />
+              </label>
+              <label>
+                SHIPPING ADDRESS
+                <textarea required minLength={8} rows={2} autoComplete="street-address" {...field("address")} />
+              </label>
+              <label>
+                NOTE (OPTIONAL)
+                <input {...field("note")} />
+              </label>
+              <div className="pay-opts" role="radiogroup" aria-label="Payment method">
+                {PAYMENT_OPTIONS.map((opt) =>
+                  opt.enabled ? (
+                    <button
+                      type="button"
+                      key={opt.id}
+                      className={payment === opt.id ? "pay-opt on" : "pay-opt"}
+                      role="radio"
+                      aria-checked={payment === opt.id}
+                      onClick={() => setPayment(opt.id as PaymentMethod)}
+                    >
+                      {opt.label}
+                    </button>
+                  ) : (
+                    <span key={opt.id} className="pay-opt soon" aria-disabled="true">
+                      {opt.label}
+                    </span>
+                  )
+                )}
+              </div>
+              {checkout.error && <div className="pay-note" role="alert">⚠ {checkout.error}</div>}
+              <button className="btn solid checkout-btn" type="submit">
+                <CornerBrackets />
+                TRANSMIT ORDER
+              </button>
+            </form>
+          )}
+
+          {checkout.phase === "running" && (
+            <div className="checkout-log">
+              {checkout.log.map((l) => (
+                <div key={l}>{l}</div>
+              ))}
+            </div>
+          )}
+
           {checkout.phase === "done" && (
             <div className="checkout-done">
-              <h4>ORDER {checkout.orderId} — LOGGED · SIMULATION</h4>
+              <h4>ORDER {checkout.orderId} — LOGGED{CommerceAdapter.provider === "mock" ? " · SIMULATION" : ""}</h4>
+              {checkout.paymentMethod === "BANK_TRANSFER" ? (
+                <div className="pay-details">
+                  BANK TRANSFER — SETTLE WITHIN 48H
+                  <br />
+                  BANK: {BANK_TRANSFER_DETAILS.bank}
+                  <br />
+                  ACCOUNT: {BANK_TRANSFER_DETAILS.account}
+                  <br />
+                  HOLDER: {BANK_TRANSFER_DETAILS.holder}
+                  <br />
+                  MEMO: {BANK_TRANSFER_DETAILS.memo(checkout.orderId)}
+                </div>
+              ) : (
+                <div className="pay-details">{COD_NOTE}</div>
+              )}
               <p>
-                This storefront runs a mock gateway. Wire{" "}
-                <span className="mono">CommerceAdapter.checkout()</span> to the Shopify
-                Storefront API or Medusa to process live orders — cart lines and totals are
-                already structured for it.
+                A confirmation will follow by email. Keep the order code — it is
+                the tracking key for your transmission.
               </p>
               <button
                 className="btn solid checkout-btn"
@@ -182,6 +303,7 @@ export function CartDrawer() {
                   clear();
                   closeCart();
                   setCheckout({ phase: "idle" });
+                  setForm(EMPTY_FORM);
                 }}
               >
                 <CornerBrackets />

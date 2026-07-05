@@ -555,6 +555,23 @@ body.cart-open .drawer{transform:none}
 .checkout-done h4{font:400 10px var(--font-mono);letter-spacing:.3em;color:var(--text)}
 .checkout-done p{font-size:11px;color:var(--muted);letter-spacing:.05em;margin-top:10px;line-height:1.8}
 
+/* checkout form (Phase 5 addition — same technical language) */
+.checkout-form{display:grid;gap:10px;padding:14px 0 4px}
+.checkout-form label{display:grid;gap:5px;font:400 7.5px var(--font-mono);
+  letter-spacing:.28em;color:var(--dim)}
+.checkout-form input,.checkout-form textarea{background:rgba(255,255,255,.02);
+  border:1px solid var(--line);color:var(--text);font:400 11px var(--font-mono);
+  letter-spacing:.08em;padding:10px 12px;outline:none;transition:border-color .3s;resize:vertical}
+.checkout-form input:focus,.checkout-form textarea:focus{border-color:var(--line-bright)}
+.pay-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.pay-opt{border:1px solid var(--line);padding:10px 8px;font:400 8px var(--font-mono);
+  letter-spacing:.2em;color:var(--muted);cursor:pointer;text-align:center;transition:.3s}
+.pay-opt.on{border-color:var(--line-bright);color:var(--text);background:rgba(255,255,255,.05)}
+.pay-opt.soon{opacity:.35;cursor:not-allowed;grid-column:1/-1}
+.pay-note{font:400 7.5px var(--font-mono);letter-spacing:.2em;color:var(--silver)}
+.pay-details{border:1px dashed var(--line);padding:12px 14px;margin-top:10px;
+  font:400 9px/2 var(--font-mono);letter-spacing:.14em;color:var(--muted)}
+
 /* ── Toast ────────────────────────────────────────────────────── */
 .toast{position:fixed;bottom:28px;left:50%;z-index:90;
   transform:translate(-50%,20px);opacity:0;pointer-events:none;

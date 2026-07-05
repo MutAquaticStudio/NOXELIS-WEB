@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "noxelis-orders-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noxelis-orders",
+      "database_id": "b78c7cf9-725c-4a6e-973a-15b052bf3622"
+    }
+  ],
+  "vars": {
+    // Comma-separated origins allowed to call the API.
+    "ALLOWED_ORIGINS": "http://localhost:3000"
+    // ORDER_WEBHOOK_URL is a secret: wrangler secret put ORDER_WEBHOOK_URL
+  }
+}
