@@ -40,8 +40,8 @@ export function ScentTimeline({ product }: { product: Product }) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     reducedRef.current = reduced;
     if (reduced) {
-      // park on the mid phase, exactly like the prototype
-      queueMicrotask(() => go(2));
+      // park on the mid phase, generalized for any evolution length
+      queueMicrotask(() => go(Math.floor((n - 1) / 2)));
       return;
     }
 

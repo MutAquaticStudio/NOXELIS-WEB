@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Product } from "@/lib/products";
-import { PRODUCTS, money } from "@/lib/products";
+import { money } from "@/lib/products";
+import { getAllProducts } from "@/lib/products-db";
 import { BottleArt } from "@/components/catalog/BottleArt";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
@@ -13,9 +14,11 @@ import { MoleculeMap } from "./MoleculeMap";
 const ROMAN = ["I", "II", "III"] as const;
 const NOTE_KEYS = ["top", "heart", "base"] as const;
 
-export function ProductDossier({ product: p }: { product: Product }) {
-  const idx = PRODUCTS.indexOf(p);
-  const others = PRODUCTS.filter((x) => x !== p);
+export async function ProductDossier({ product: p }: { product: Product }) {
+  const all = await getAllProducts();
+  const idx = all.findIndex((x) => x.id === p.id);
+  const others = all.filter((x) => x.id !== p.id);
+  const total = String(all.length).padStart(2, "0");
 
   return (
     <article className="dossier">
@@ -25,7 +28,7 @@ export function ProductDossier({ product: p }: { product: Product }) {
           ← RETURN TO COLLECTION
         </Link>
         <span>
-          ARCHIVE / SPECIMEN / {p.code} · {String(idx + 1).padStart(2, "0")}·03
+          ARCHIVE / SPECIMEN / {p.code} · {String(idx + 1).padStart(2, "0")}·{total}
         </span>
       </div>
 

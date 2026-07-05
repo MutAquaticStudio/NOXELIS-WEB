@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { PRODUCTS } from "@/lib/products";
+import { getAllProducts } from "@/lib/products-db";
 
 /* Global site footer — giant watermark + link columns + status row.
    Columns are an addition over the prototype (same technical
    language); channel strings come from the ABOUT section. */
-export function SiteFooter() {
+export async function SiteFooter() {
+  const products = await getAllProducts();
   return (
     <footer>
       <div className="footer-mark" aria-hidden="true">
@@ -21,7 +22,7 @@ export function SiteFooter() {
         </div>
         <div className="footer-col">
           <h6>SPECIMENS</h6>
-          {PRODUCTS.map((p) => (
+          {products.map((p) => (
             <Link key={p.id} href={`/specimen/${p.id}`}>
               {p.code} {p.name}
             </Link>
