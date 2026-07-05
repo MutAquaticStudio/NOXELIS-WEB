@@ -572,6 +572,57 @@ body.cart-open .drawer{transform:none}
 .pay-details{border:1px dashed var(--line);padding:12px 14px;margin-top:10px;
   font:400 9px/2 var(--font-mono);letter-spacing:.14em;color:var(--muted)}
 
+/* ── Admin (Phase 7) — plain utility screen, no animated chrome ── */
+.admin-body{background:var(--bg);color:var(--text);min-height:100vh;
+  padding:clamp(20px,4vw,48px);font-family:var(--font-display);font-weight:300}
+.admin-topbar{display:flex;justify-content:space-between;align-items:center;
+  padding-bottom:18px;margin-bottom:34px;border-bottom:1px solid var(--line-soft)}
+.admin-topbar a{font:400 10px var(--font-mono);letter-spacing:.28em;color:var(--muted)}
+.admin-topbar a:hover{color:var(--text)}
+.admin-topbar .brand{font:400 12px var(--font-mono);letter-spacing:.3em;color:var(--silver)}
+.admin-page{max-width:960px;margin:0 auto}
+.admin-page h1{font:300 clamp(22px,3vw,32px) var(--font-display);letter-spacing:.2em;margin-bottom:28px}
+.admin-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.admin-head h1{margin-bottom:0}
+.admin-btn{display:inline-block;font:400 9px var(--font-mono);letter-spacing:.24em;
+  color:var(--text);border:1px solid var(--line);padding:12px 18px;transition:.3s}
+.admin-btn:hover{border-color:var(--line-bright)}
+.admin-table{width:100%;border-collapse:collapse;font:400 12px var(--font-mono)}
+.admin-table th{text-align:left;font-size:9px;letter-spacing:.24em;color:var(--dim);
+  padding:10px 12px;border-bottom:1px solid var(--line)}
+.admin-table td{padding:14px 12px;border-bottom:1px solid var(--line-soft);color:var(--silver)}
+.admin-badge{font-size:8.5px;letter-spacing:.2em;color:var(--dim);border:1px solid var(--line-soft);padding:4px 8px}
+.admin-badge.on{color:var(--text);border-color:var(--line)}
+.admin-row-actions{display:flex;gap:14px}
+.admin-row-actions a,.admin-link-btn{font:400 9px var(--font-mono);letter-spacing:.2em;color:var(--muted)}
+.admin-row-actions a:hover,.admin-link-btn:hover{color:var(--text)}
+.admin-form{display:grid;gap:36px;margin-top:8px}
+.admin-fieldset{display:grid;gap:14px;border-top:1px solid var(--line-soft);padding-top:20px}
+.admin-fieldset legend,.admin-fieldset > .legend{font:400 9px var(--font-mono);letter-spacing:.3em;
+  color:var(--dim);margin-bottom:4px}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.admin-field{display:grid;gap:6px}
+.admin-field label{font:400 8px var(--font-mono);letter-spacing:.22em;color:var(--dim)}
+.admin-field input,.admin-field textarea,.admin-field select{
+  background:rgba(255,255,255,.02);border:1px solid var(--line);color:var(--text);
+  font:400 12px var(--font-mono);letter-spacing:.05em;padding:10px 12px;outline:none;transition:border-color .3s}
+.admin-field input:focus,.admin-field textarea:focus,.admin-field select:focus{border-color:var(--line-bright)}
+.admin-evo-row{display:grid;gap:10px;border:1px solid var(--line-soft);padding:16px;position:relative}
+.admin-evo-row .admin-grid{grid-template-columns:100px 1fr}
+.admin-mix-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.admin-remove{justify-self:end;font:400 8px var(--font-mono);letter-spacing:.2em;color:var(--dim)}
+.admin-remove:hover{color:var(--text)}
+.admin-add{justify-self:start;font:400 9px var(--font-mono);letter-spacing:.24em;
+  border:1px dashed var(--line);padding:10px 16px;color:var(--muted)}
+.admin-add:hover{color:var(--text);border-color:var(--line-bright)}
+.admin-submit{justify-self:start;font:400 10px var(--font-mono);letter-spacing:.28em;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);padding:14px 24px}
+.admin-submit:hover{border-color:var(--line-bright)}
+.admin-checkbox{display:flex;align-items:center;gap:8px;font:400 9px var(--font-mono);
+  letter-spacing:.2em;color:var(--muted)}
+.admin-error{font:400 9px var(--font-mono);letter-spacing:.18em;color:var(--silver);
+  border:1px solid var(--line);padding:12px 14px}
+
 /* ── Toast ────────────────────────────────────────────────────── */
 .toast{position:fixed;bottom:28px;left:50%;z-index:90;
   transform:translate(-50%,20px);opacity:0;pointer-events:none;
