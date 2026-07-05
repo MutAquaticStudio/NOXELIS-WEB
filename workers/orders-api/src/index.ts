@@ -30,11 +30,21 @@ type OrderBody = {
 const PAYMENT_METHODS = new Set(["BANK_TRANSFER", "COD"]);
 const byId = (id: string) => PRODUCTS.find((p) => p.id === id);
 
+/* Entries like "https://*.noxelis.pages.dev" match any subdomain —
+   Pages preview deployments get a random hash subdomain per deploy. */
+function originAllowed(origin: string, allowed: string[]): boolean {
+  return allowed.some((a) => {
+    if (!a.includes("*.")) return a === origin;
+    const [scheme, rest] = a.split("://*.");
+    return origin === `${scheme}://${rest}` || origin.endsWith(`.${rest}`) && origin.startsWith(`${scheme}://`);
+  });
+}
+
 function corsHeaders(req: Request, env: Env): HeadersInit {
   const origin = req.headers.get("Origin") ?? "";
   const allowed = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim());
   return {
-    "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : allowed[0],
+    "Access-Control-Allow-Origin": originAllowed(origin, allowed) ? origin : allowed[0],
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     Vary: "Origin",

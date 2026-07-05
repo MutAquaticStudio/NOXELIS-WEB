@@ -11,10 +11,13 @@ it is the source of truth for visuals, copy, motion and data shapes.
 
 | Piece | Where | Notes |
 |---|---|---|
-| Site (static export) | Cloudflare Pages | `npm run build` → `out/` |
-| Orders API | Worker `noxelis-orders-api` (`workers/orders-api`) | POST/GET `/api/orders` |
+| Site (static export) | Cloudflare Pages — **https://noxelis.pages.dev** | `npm run build` → `out/` |
+| Orders API | Worker **https://noxelis-orders-api.m-thuanwork.workers.dev** (`workers/orders-api`) | POST/GET `/api/orders` |
 | Orders DB | D1 `noxelis-orders` (APAC) | schema in `workers/orders-api/schema.sql` |
 | Commerce switch | `lib/commerce.ts` | the only backend touchpoint |
+
+Live and verified end-to-end on 2026-07-06: an order placed on the
+public site landed in the real D1 with the server-computed total.
 
 ## Local development
 
