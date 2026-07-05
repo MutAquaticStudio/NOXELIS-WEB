@@ -1,10 +1,8 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* Every route is prerendered (SSG); the commerce backend is an
-     external Worker — so the site ships as pure static assets to
-     Cloudflare Pages. */
-  output: "export",
-};
+/* Phase 7: real SSR on Cloudflare Workers via @opennextjs/cloudflare —
+   product data is read per-request from D1, so the site can no longer
+   be a static export. */
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
