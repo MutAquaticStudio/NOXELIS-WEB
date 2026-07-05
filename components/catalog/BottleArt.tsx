@@ -1,14 +1,18 @@
 import type { Product } from "@/lib/products";
 
+type BottleProduct = Pick<Product, "id" | "code" | "name" | "visual">;
+
 /* Flacon — monochrome technical render, port of bottleSVG().
    Gradient ids are namespaced per product+context so multiple
-   bottles can coexist on one page. Fully deterministic → server. */
+   bottles can coexist on one page. Fully deterministic → server.
+   Prop type is deliberately narrow (id/code/name/visual only) so it
+   also accepts the lightweight CartProduct used client-side. */
 export function BottleArt({
   product: p,
   w = 140,
   ctx = "x",
 }: {
-  product: Product;
+  product: BottleProduct;
   w?: number;
   ctx?: string;
 }) {

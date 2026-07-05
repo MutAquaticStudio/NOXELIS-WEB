@@ -2,7 +2,6 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { byId } from "./products";
 
 export type CartLine = { id: string; qty: number };
 
@@ -53,8 +52,12 @@ export const useCart = create<CartState>()(
 
 export const cartCount = (lines: CartLine[]) => lines.reduce((n, l) => n + l.qty, 0);
 
-export const cartSubtotal = (lines: CartLine[]) =>
-  lines.reduce((n, l) => n + l.qty * (byId(l.id)?.price ?? 0), 0);
+/* D1 (and therefore product prices) is only reachable server-side —
+   the browser gets prices from /api/products/summary instead (see
+   CartDrawer), so the subtotal takes that price map as a parameter
+   rather than looking products up itself. */
+export const cartSubtotal = (lines: CartLine[], priceById: Record<string, number>) =>
+  lines.reduce((n, l) => n + l.qty * (priceById[l.id] ?? 0), 0);
 
 /* Drawer visibility + toast live outside the persisted slice. */
 type CartUIState = {

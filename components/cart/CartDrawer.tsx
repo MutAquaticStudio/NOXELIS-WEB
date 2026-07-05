@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart, useCartUI, cartSubtotal } from "@/lib/cart";
-import { byId, money } from "@/lib/products";
+import { money, type CartProduct } from "@/lib/products";
 import { CommerceAdapter, type CheckoutDetails } from "@/lib/commerce";
 import {
   PAYMENT_OPTIONS,
@@ -41,10 +41,22 @@ export function CartDrawer() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [payment, setPayment] = useState<PaymentMethod>("BANK_TRANSFER");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [products, setProducts] = useState<Record<string, CartProduct>>({});
 
   /* rehydrate the sessionStorage cart after mount (skipHydration) */
   useEffect(() => {
     useCart.persist.rehydrate();
+  }, []);
+
+  /* D1 is server-only — fetch the client-safe price/display summary
+     once on mount rather than importing product data directly. */
+  useEffect(() => {
+    fetch("/api/products/summary")
+      .then((r) => r.json() as Promise<CartProduct[]>)
+      .then((list) => {
+        setProducts(Object.fromEntries(list.map((p) => [p.id, p])));
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -114,8 +126,8 @@ export function CartDrawer() {
   };
 
   const joined = lines
-    .map((l) => ({ ...l, p: byId(l.id) }))
-    .filter((l): l is typeof l & { p: NonNullable<ReturnType<typeof byId>> } => !!l.p);
+    .map((l) => ({ ...l, p: products[l.id] }))
+    .filter((l): l is typeof l & { p: CartProduct } => !!l.p);
 
   const field = (key: keyof typeof EMPTY_FORM) => ({
     value: form[key],
@@ -192,7 +204,12 @@ export function CartDrawer() {
             <div className="sub-row mono">
               <span>SUBTOTAL</span>
               <b>
-                {money(cartSubtotal(lines))}{" "}
+                {money(
+                  cartSubtotal(
+                    lines,
+                    Object.fromEntries(Object.values(products).map((p) => [p.id, p.price]))
+                  )
+                )}{" "}
                 <span style={{ fontSize: 9, color: "var(--dim)" }}>USD</span>
               </b>
             </div>
