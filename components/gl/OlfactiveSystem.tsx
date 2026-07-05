@@ -298,6 +298,11 @@ export function OlfactiveSystem() {
   return (
     <Canvas
       aria-hidden
+      /* prototype ran three r128 pre-color-management: no tone
+         mapping, linear output. flat+linear reproduces that exact
+         brightness for the low-opacity white line work. */
+      flat
+      linear
       dpr={env.dpr}
       camera={{ fov: 50, near: 0.1, far: 500, position: [0, 0, 100] }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
