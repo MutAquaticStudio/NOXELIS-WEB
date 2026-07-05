@@ -14,3 +14,30 @@ CREATE TABLE IF NOT EXISTS orders (
   subtotal_usd INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at DESC);
+
+-- NØXELIS products — single source of truth for catalog data (Phase 7).
+-- Nested shapes stored as JSON TEXT, same convention as orders.lines_json.
+CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY,               -- e.g. "nx-o-01" — immutable after create (referenced by orders.lines_json)
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  batch TEXT NOT NULL,
+  tagline TEXT NOT NULL,
+  concentration TEXT NOT NULL,
+  volume TEXT NOT NULL,
+  price INTEGER NOT NULL,            -- whole USD
+  accord TEXT NOT NULL,
+  behavior TEXT NOT NULL,
+  visual_type TEXT NOT NULL,         -- 'mineral' | 'voltage' | 'smoke'
+  visual_level REAL NOT NULL,
+  notes_json TEXT NOT NULL,          -- { top: string[], heart: string[], base: string[] }
+  profile_json TEXT NOT NULL,        -- { projection, longevity, volatility, texture, temperature, mood }
+  evolution_json TEXT NOT NULL,      -- [{ t, phase, d, mix:[n,n,n] }, ...] — variable length
+  molecules_json TEXT NOT NULL,      -- string[]
+  story TEXT NOT NULL,               -- may contain inline <em> markup (dangerouslySetInnerHTML)
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1, -- 0 = soft-deleted: hidden from storefront, kept for historical orders
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_products_sort ON products (sort_order);
