@@ -1,8 +1,10 @@
 # NØXELIS PARFUMS — web platform
 
 Premium e-commerce for NØXELIS PARFUMS. *Scent, Engineered.*
-Next.js (App Router) + R3F, static-exported to Cloudflare Pages;
-orders served by a Cloudflare Worker + D1.
+Next.js (App Router) + R3F, server-rendered on Cloudflare Workers via
+the `@opennextjs/cloudflare` adapter; product data and orders both
+live in D1, so catalog edits made in `/admin` go live instantly —
+no rebuild or redeploy needed.
 
 The reference prototype lives at `prototype/noxelis-parfums.html` —
 it is the source of truth for visuals, copy, motion and data shapes.
@@ -11,26 +13,42 @@ it is the source of truth for visuals, copy, motion and data shapes.
 
 | Piece | Where | Notes |
 |---|---|---|
-| Site (static export) | Cloudflare Pages — **https://noxelis.co** (also **https://noxelis.pages.dev**) | `npm run build` → `out/` |
+| Site (SSR on Workers) | Cloudflare Worker `noxelis-web` — **https://noxelis.co** | `npm run deploy` (OpenNext build + wrangler deploy) |
 | Orders API | Worker **https://noxelis-orders-api.m-thuanwork.workers.dev** (`workers/orders-api`) | POST/GET `/api/orders` |
-| Orders DB | D1 `noxelis-orders` (APAC) | schema in `workers/orders-api/schema.sql` |
+| Catalog + orders DB | D1 `noxelis-orders` (APAC) | schema in `workers/orders-api/schema.sql` (`orders` + `products` tables) |
+| Admin panel | `/admin` on the same site, gated by Cloudflare Access | create/edit/hide products incl. the skin evolution timeline |
 | Commerce switch | `lib/commerce.ts` | the only backend touchpoint |
+| Product data access | `lib/products-db.ts` | D1 reads/writes, shared by the public site and `/admin` |
 
-Live and verified end-to-end on 2026-07-06: an order placed on the
-public site landed in the real D1 with the server-computed total.
+Live and verified end-to-end (Phase 7, 2026-07-06): a product created
+in `/admin` with a variable-length (non-5-phase) skin evolution
+timeline appeared on the public dossier immediately; a price edit
+reflected instantly; hiding a product removed it from the storefront
+while keeping it resolvable for past orders.
 
 ## Local development
 
 ```bash
 nvm use --lts             # Node is installed via nvm on this machine
 npm install
-npm run dev               # site on :3000
 
-# orders API (separate terminal)
+# one-time: seed local D1 (each Worker project has its own local D1 state)
+npx wrangler d1 execute noxelis-orders --local --file workers/orders-api/schema.sql
+npx wrangler d1 execute noxelis-orders --local --file workers/orders-api/seed-products.sql
+
+npm run dev               # plain `next dev` — fast iteration, but no D1 (product pages will error)
+npm run preview           # OpenNext build + wrangler dev — real Workers runtime + local D1, matches production
+
+# orders API (separate terminal, separate local D1 state — seed it too)
 cd workers/orders-api
-npx wrangler d1 execute noxelis-orders --local --file schema.sql   # once
+npx wrangler d1 execute noxelis-orders --local --file schema.sql
+npx wrangler d1 execute noxelis-orders --local --file seed-products.sql
 npx wrangler dev --port 8787
 ```
+
+Use `npm run dev` for CSS/component iteration; use `npm run preview`
+whenever you touch anything that reads D1 (products, admin) since
+`next dev` has no Cloudflare bindings.
 
 `.env.local` (copy from `.env.example`):
 
@@ -41,42 +59,55 @@ NEXT_PUBLIC_COMMERCE_API=http://localhost:8787
 
 ## Production environment
 
-Build-time vars for the site (set in the Pages project or `.env.production`):
+Build-time vars for the site (`.env.production.local`, not committed):
 
 | Var | Value |
 |---|---|
 | `NEXT_PUBLIC_COMMERCE_PROVIDER` | `cloudflare` |
-| `NEXT_PUBLIC_COMMERCE_API` | deployed Worker URL, e.g. `https://noxelis-orders-api.<subdomain>.workers.dev` |
+| `NEXT_PUBLIC_COMMERCE_API` | the deployed orders Worker URL |
 
-Worker config (`workers/orders-api/wrangler.jsonc`):
+Root `wrangler.jsonc` (the site's own Worker config):
 
 | Setting | Value |
 |---|---|
-| `ALLOWED_ORIGINS` var | comma-separated site origins (localhost + Pages URL) |
+| D1 binding `DB` | `noxelis-orders` (same database as the orders Worker) |
+| `compatibility_flags` | `nodejs_compat` (required by `@opennextjs/cloudflare`) |
+
+`workers/orders-api/wrangler.jsonc`:
+
+| Setting | Value |
+|---|---|
+| `ALLOWED_ORIGINS` var | comma-separated site origins, supports `https://*.noxelis.pages.dev`-style wildcards |
 | `ORDER_WEBHOOK_URL` secret | optional order notification (Discord-compatible JSON `content`); set via `npx wrangler secret put ORDER_WEBHOOK_URL` |
-| D1 binding `DB` | `noxelis-orders` (id in wrangler.jsonc) |
+| D1 binding `DB` | `noxelis-orders` |
 
 Payment instructions shown on the confirmation screen live in
 `lib/payment.ts` — **fill in the real bank account details before
 going live** (placeholders render verbatim).
 
+### Cloudflare Access on `/admin` (one-time dashboard setup, not automatable)
+
+1. Zero Trust → Settings → Authentication → Login methods → Add → **One-time PIN**.
+2. Zero Trust → Access → Applications → Add → **Self-hosted** — domain `noxelis.co`, path `/admin*`.
+3. Add a policy: Allow → Include → Emails → the admin's email.
+4. Save. Cloudflare now blocks unauthenticated requests to `/admin*` at the edge, before they reach the Worker — no app code involved.
+
 ## RUNBOOK — one page
 
-**Update products (names, prices, notes, copy)**
-1. Edit `lib/products.ts` (the Worker validates against the same file).
-2. `npm run build && npm run lint`.
-3. Deploy both site and worker (below) so prices stay in sync.
+**Update products, including the skin evolution timeline**
+Go to `/admin` (behind Cloudflare Access) → edit or create a
+specimen → save. Changes are live immediately, no deploy needed.
+Evolution timelines can have any number of phases, not just 5.
 
-**Deploy the orders Worker**
+**Deploy the site** (only needed for code changes, not product edits)
+```bash
+npm run deploy             # opennextjs-cloudflare build && opennextjs-cloudflare deploy
+```
+
+**Deploy the orders Worker** (only needed for code changes to order validation)
 ```bash
 cd workers/orders-api
 npx wrangler deploy
-```
-
-**Deploy the site (Cloudflare Pages)**
-```bash
-npm run build                       # writes out/
-npx wrangler pages deploy out --project-name noxelis
 ```
 
 **Inspect orders**
@@ -92,9 +123,20 @@ npx wrangler d1 execute noxelis-orders --remote \
   --command "UPDATE orders SET status='PAID' WHERE id='NX-......'"
 ```
 
-**Analytics** — Cloudflare dashboard → Pages project → Metrics, or
-enable Web Analytics (dashboard → Analytics → Web Analytics → add
+**Inspect/fix products directly in D1** (rarely needed — prefer `/admin`)
+```bash
+cd workers/orders-api
+npx wrangler d1 execute noxelis-orders --remote \
+  --command "SELECT id, code, name, price, active, sort_order FROM products ORDER BY sort_order"
+```
+
+**Analytics** — Cloudflare dashboard → Worker `noxelis-web` → Metrics,
+or enable Web Analytics (dashboard → Analytics → Web Analytics → add
 site) and paste the beacon snippet into `app/layout.tsx` if wanted.
 
-**Rollback** — Pages keeps previous deployments: dashboard → Pages →
-noxelis → Deployments → “Rollback to this deployment”.
+**Rollback** — Cloudflare Workers keeps prior deployments:
+`npx wrangler rollback` reverts the site or the orders Worker
+independently (they're separate deploys). The retired Cloudflare
+Pages project (`noxelis`, pre-Phase-7 static export) is kept as a
+cold-spare fallback for the custom domain — see git history before
+Phase 7 if a full rollback to the static architecture is ever needed.
