@@ -3,10 +3,9 @@
                         compute the total server-side, store in D1,
                         fire-and-forget webhook notification.
    GET  /api/orders/:id order summary for the confirmation screen.
-   The catalog is imported from the same lib/products.ts the UI
-   uses — one source of truth for ids and prices. */
-
-import { PRODUCTS } from "../../../lib/products";
+   Products live in the same D1 database (see ../schema.sql) as the
+   admin-editable source of truth — no static import, so a price
+   changed in /admin is reflected in the very next order. */
 
 export interface Env {
   DB: D1Database;
@@ -27,8 +26,15 @@ type OrderBody = {
   paymentMethod: "BANK_TRANSFER" | "COD";
 };
 
+type ProductLookup = { id: string; code: string; price: number };
+
 const PAYMENT_METHODS = new Set(["BANK_TRANSFER", "COD"]);
-const byId = (id: string) => PRODUCTS.find((p) => p.id === id);
+
+async function byId(env: Env, id: string): Promise<ProductLookup | null> {
+  return env.DB.prepare("SELECT id, code, price FROM products WHERE id = ? AND active = 1")
+    .bind(id)
+    .first<ProductLookup>();
+}
 
 /* Entries like "https://*.noxelis.pages.dev" match any subdomain —
    Pages preview deployments get a random hash subdomain per deploy. */
@@ -57,13 +63,16 @@ const json = (data: unknown, status: number, headers: HeadersInit) =>
     headers: { "Content-Type": "application/json", ...headers },
   });
 
-function validate(body: unknown): { ok: true; order: OrderBody } | { ok: false; error: string } {
+async function validate(
+  env: Env,
+  body: unknown
+): Promise<{ ok: true; order: OrderBody } | { ok: false; error: string }> {
   const b = body as Partial<OrderBody> | null;
   if (!b || typeof b !== "object") return { ok: false, error: "EMPTY BODY" };
   if (!Array.isArray(b.lines) || b.lines.length === 0) return { ok: false, error: "NO LINES" };
   if (b.lines.length > 10) return { ok: false, error: "TOO MANY LINES" };
   for (const l of b.lines) {
-    if (!l || typeof l.id !== "string" || !byId(l.id)) return { ok: false, error: "UNKNOWN SPECIMEN" };
+    if (!l || typeof l.id !== "string" || !(await byId(env, l.id))) return { ok: false, error: "UNKNOWN SPECIMEN" };
     if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > 9) return { ok: false, error: "BAD QTY" };
   }
   const ids = new Set(b.lines.map((l) => l.id));
@@ -96,10 +105,13 @@ function orderId(): string {
   return `NX-${stamp}-${rand}`;
 }
 
-async function notifyWebhook(env: Env, order: { id: string; total: number; lines: OrderLine[]; name: string; paymentMethod: string }) {
+async function notifyWebhook(
+  env: Env,
+  order: { id: string; total: number; lines: OrderLine[]; products: ProductLookup[]; name: string; paymentMethod: string }
+) {
   if (!env.ORDER_WEBHOOK_URL) return;
   const summary = order.lines
-    .map((l) => `${byId(l.id)?.code ?? l.id} ×${l.qty}`)
+    .map((l, i) => `${order.products[i]?.code ?? l.id} ×${l.qty}`)
     .join(", ");
   // Discord-compatible payload; plain JSON consumers get `content` too.
   await fetch(env.ORDER_WEBHOOK_URL, {
@@ -125,11 +137,12 @@ export default {
       } catch {
         return json({ ok: false, error: "INVALID JSON" }, 400, cors);
       }
-      const v = validate(body);
+      const v = await validate(env, body);
       if (!v.ok) return json({ ok: false, error: v.error }, 400, cors);
 
       const { lines, customer, paymentMethod } = v.order;
-      const subtotal = lines.reduce((n, l) => n + l.qty * byId(l.id)!.price, 0);
+      const products = await Promise.all(lines.map((l) => byId(env, l.id)));
+      const subtotal = lines.reduce((n, l, i) => n + l.qty * products[i]!.price, 0);
 
       // retry on the (unlikely) id collision
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -153,7 +166,14 @@ export default {
             )
             .run();
           ctx.waitUntil(
-            notifyWebhook(env, { id, total: subtotal, lines, name: customer.name, paymentMethod })
+            notifyWebhook(env, {
+              id,
+              total: subtotal,
+              lines,
+              products: products as ProductLookup[],
+              name: customer.name,
+              paymentMethod,
+            })
           );
           return json({ ok: true, orderId: id, subtotal }, 201, cors);
         } catch (e) {
