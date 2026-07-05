@@ -3,15 +3,17 @@
 import { useRouter } from "next/navigation";
 import type { Product } from "@/lib/products";
 import { money } from "@/lib/products";
+import { useCart, useCartUI } from "@/lib/cart";
 import { BottleArt } from "./BottleArt";
 import { CornerBrackets } from "@/components/hero/CornerBrackets";
 
 /* Specimen card — the whole card acts as a link to the dossier
    (role="link" + Enter/Space, as in the prototype); the action
-   buttons stop propagation. ADD + is a no-op until Phase 4 wires
-   the cart store. */
+   buttons stop propagation. */
 export function ProductCard({ product: p }: { product: Product }) {
   const router = useRouter();
+  const add = useCart((s) => s.add);
+  const showToast = useCartUI((s) => s.showToast);
   const open = () => router.push(`/specimen/${p.id}`);
 
   return (
@@ -62,7 +64,11 @@ export function ProductCard({ product: p }: { product: Product }) {
           <button
             className="btn-min solid"
             aria-label={`Add ${p.name} to cart`}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              add(p.id);
+              showToast(`${p.code} // ADDED TO MANIFEST`);
+            }}
           >
             ADD +
           </button>

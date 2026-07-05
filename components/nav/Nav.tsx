@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useCart, useCartUI, cartCount } from "@/lib/cart";
 
 const LINKS = [
   { href: "#system", label: "SYSTEM" },
@@ -17,6 +18,10 @@ export function Nav({
   onToggleMenu: () => void;
 }) {
   const [scrolled, setScrolled] = useState(false);
+  const count = useCart((s) => cartCount(s.lines));
+  const openCart = useCartUI((s) => s.openCart);
+  const [pulse, setPulse] = useState(false);
+  const prevCount = useRef(count);
 
   useEffect(() => {
     const onScroll = () => setScrolled(scrollY > 40);
@@ -24,6 +29,17 @@ export function Nav({
     addEventListener("scroll", onScroll, { passive: true });
     return () => removeEventListener("scroll", onScroll);
   }, []);
+
+  /* pulse the counter when something is added (count increases) */
+  useEffect(() => {
+    if (count > prevCount.current) {
+      setPulse(true);
+      const t = setTimeout(() => setPulse(false), 500);
+      prevCount.current = count;
+      return () => clearTimeout(t);
+    }
+    prevCount.current = count;
+  }, [count]);
 
   return (
     <header className={scrolled ? "nav scrolled" : "nav"} id="nav">
@@ -36,9 +52,12 @@ export function Nav({
             {l.label}
           </a>
         ))}
-        {/* Cart count is a placeholder until Phase 4 wires useCart */}
-        <button className="nav-cart" aria-label="Open cart">
-          CART <b>0</b>
+        <button
+          className={pulse ? "nav-cart pulse" : "nav-cart"}
+          aria-label="Open cart"
+          onClick={openCart}
+        >
+          CART <b>{count}</b>
         </button>
         <button
           className="nav-burger"

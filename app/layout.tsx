@@ -8,6 +8,8 @@ import { RevealInit } from "@/components/chrome/RevealInit";
 import { NavShell } from "@/components/nav/NavShell";
 import { BootSequence } from "@/components/BootSequence";
 import { OlfactiveSystem } from "@/components/gl/OlfactiveSystem";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { Toast } from "@/components/cart/Toast";
 
 const jost = Jost({
   variable: "--font-display",
@@ -44,6 +46,8 @@ export default function RootLayout({
         <BootSequence />
         <NavShell />
         <main id="top">{children}</main>
+        <CartDrawer />
+        <Toast />
         <FlickInit />
         <RevealInit />
       </body>

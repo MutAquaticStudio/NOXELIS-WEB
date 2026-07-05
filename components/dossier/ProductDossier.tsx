@@ -3,7 +3,7 @@ import type { Product } from "@/lib/products";
 import { PRODUCTS, money } from "@/lib/products";
 import { BottleArt } from "@/components/catalog/BottleArt";
 import { ProductGrid } from "@/components/catalog/ProductGrid";
-import { CornerBrackets } from "@/components/hero/CornerBrackets";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { DossierStage } from "./DossierStage";
 import { DossierEscape } from "./DossierEscape";
 import { ScentTimeline } from "./ScentTimeline";
@@ -55,11 +55,7 @@ export function ProductDossier({ product: p }: { product: Product }) {
             <div className="d-price">
               {money(p.price)} <span>USD</span>
             </div>
-            {/* No-op until Phase 4 wires useCart */}
-            <button className="btn solid">
-              <CornerBrackets />
-              ADD TO CART
-            </button>
+            <AddToCartButton product={p} />
           </div>
           <p className="d-micro mono">SMALL BATCH · HAND-FILLED · SHIPS WORLDWIDE // DISPATCH 48H</p>
 
