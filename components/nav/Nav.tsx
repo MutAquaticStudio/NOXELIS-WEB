@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCart, useCartUI, cartCount } from "@/lib/cart";
 
+/* Section anchors are rooted ("/#system") so they work from any
+   route — the prototype's hash router did this implicitly. */
 const LINKS = [
-  { href: "#system", label: "SYSTEM" },
-  { href: "#collection", label: "COLLECTION" },
-  { href: "#formula", label: "FORMULA" },
-  { href: "#about", label: "ABOUT" },
+  { href: "/#system", label: "SYSTEM" },
+  { href: "/#collection", label: "COLLECTION" },
+  { href: "/#formula", label: "FORMULA" },
+  { href: "/#about", label: "ABOUT" },
 ];
 
 export function Nav({
@@ -43,14 +46,14 @@ export function Nav({
 
   return (
     <header className={scrolled ? "nav scrolled" : "nav"} id="nav">
-      <a className="nav-brand" href="#top">
+      <Link className="nav-brand" href="/#top">
         NØXELIS<em>OS v2.6</em>
-      </a>
+      </Link>
       <nav className="nav-links" aria-label="Primary">
         {LINKS.map((l) => (
-          <a key={l.href} href={l.href}>
+          <Link key={l.href} href={l.href}>
             {l.label}
-          </a>
+          </Link>
         ))}
         <button
           className={pulse ? "nav-cart pulse" : "nav-cart"}
