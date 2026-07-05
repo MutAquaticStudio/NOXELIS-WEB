@@ -342,6 +342,13 @@ footer{position:relative;z-index:10;border-top:1px solid var(--line-soft);
   padding:60px var(--pad-x) 40px;overflow:hidden}
 .footer-mark{font:300 clamp(56px,11vw,150px) var(--font-display);letter-spacing:.16em;
   color:rgba(255,255,255,.05);white-space:nowrap;text-align:center;user-select:none;line-height:1}
+/* footer link columns (addition over the prototype, same language) */
+.footer-cols{display:grid;grid-template-columns:repeat(3,minmax(160px,1fr));
+  gap:clamp(24px,5vw,60px);margin:44px auto 0;max-width:980px}
+.footer-col h6{font:400 8.5px var(--font-mono);letter-spacing:.32em;color:var(--dim);margin-bottom:12px}
+.footer-col a,.footer-col span{display:block;font:400 9.5px var(--font-mono);
+  letter-spacing:.22em;color:var(--muted);padding:5px 0;transition:color .35s}
+.footer-col a:hover{color:var(--text)}
 .footer-row{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;
   margin-top:44px;font:400 8.5px var(--font-mono);letter-spacing:.26em;color:var(--dim)}
 .status-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#fff;
@@ -586,6 +593,7 @@ body.cart-open .drawer{transform:none}
   .card-foot{flex-direction:column;align-items:stretch}
   .card-actions{justify-content:stretch}
   .card-actions .btn-min{flex:1;text-align:center}
+  .footer-cols{grid-template-columns:1fr 1fr}
   .sec-sub{display:none}
 }
 

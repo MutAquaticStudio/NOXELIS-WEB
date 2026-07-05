@@ -10,6 +10,7 @@ import { BootSequence } from "@/components/BootSequence";
 import { OlfactiveSystem } from "@/components/gl/OlfactiveSystem";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { Toast } from "@/components/cart/Toast";
+import { SiteFooter } from "@/components/sections/SiteFooter";
 
 const jost = Jost({
   variable: "--font-display",
@@ -46,6 +47,7 @@ export default function RootLayout({
         <BootSequence />
         <NavShell />
         <main id="top">{children}</main>
+        <SiteFooter />
         <CartDrawer />
         <Toast />
         <FlickInit />

@@ -4,7 +4,6 @@ import { CollectionSection } from "@/components/sections/CollectionSection";
 import { FormulaSection } from "@/components/sections/FormulaSection";
 import { ArchiveSection } from "@/components/sections/ArchiveSection";
 import { AboutSection } from "@/components/sections/AboutSection";
-import { SiteFooter } from "@/components/sections/SiteFooter";
 
 export default function Home() {
   return (
@@ -15,7 +14,6 @@ export default function Home() {
       <FormulaSection />
       <ArchiveSection />
       <AboutSection />
-      <SiteFooter />
     </>
   );
 }
