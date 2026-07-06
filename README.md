@@ -108,6 +108,21 @@ that bucket name — nothing else to configure. Products without a
 photo keep rendering the generated flacon SVG (`BottleArt.tsx`)
 unchanged.
 
+### CALIBRATION + BESPOKE — one-time table migration
+
+`/calibration` matches visitor input against the catalog client-side
+(no backend needed); when nothing clears the match threshold it
+routes into `/bespoke`, which writes to a new `bespoke_requests`
+table. Before the first deploy after pulling this in:
+
+```bash
+wrangler d1 execute noxelis-orders --remote --file workers/orders-api/schema.sql
+```
+
+Safe to run against the live DB — every statement in `schema.sql` is
+`IF NOT EXISTS`, so this only adds the new table and leaves existing
+data untouched. Manage requests at `/admin/bespoke`.
+
 ## RUNBOOK — one page
 
 **Update products, including the skin evolution timeline**
