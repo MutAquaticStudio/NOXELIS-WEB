@@ -91,6 +91,23 @@ Payment instructions shown on the confirmation screen live in
 3. Add a policy: Allow → Include → Emails → the admin's email.
 4. Save. Cloudflare now blocks unauthenticated requests to `/admin*` at the edge, before they reach the Worker — no app code involved.
 
+### Product photos — one-time setup (R2 + column migration)
+
+`/admin` can upload a real photo per specimen (`lib/products.ts` →
+`Product.imageUrl`), served from R2 via `app/media/[...key]/route.ts`.
+Before the first deploy after pulling this in, run once against the
+real account:
+
+```bash
+wrangler r2 bucket create noxelis-media
+wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN image_url TEXT"
+```
+
+`wrangler.jsonc` already declares the `MEDIA` R2 binding pointing at
+that bucket name — nothing else to configure. Products without a
+photo keep rendering the generated flacon SVG (`BottleArt.tsx`)
+unchanged.
+
 ## RUNBOOK — one page
 
 **Update products, including the skin evolution timeline**
@@ -109,15 +126,15 @@ cd workers/orders-api
 npx wrangler deploy
 ```
 
-**Inspect orders**
+**Inspect orders, change status, export CSV**
+Go to `/admin/orders` (behind Cloudflare Access) — stats strip
+(total/revenue/pending/today), status + text search, per-row status
+dropdown, and an EXPORT CSV link that respects the active filter.
+The CLI is still there as a fallback:
 ```bash
 cd workers/orders-api
 npx wrangler d1 execute noxelis-orders --remote \
   --command "SELECT id, created_at, status, payment_method, customer_name, subtotal_usd FROM orders ORDER BY created_at DESC LIMIT 20"
-```
-
-**Mark an order paid/shipped**
-```bash
 npx wrangler d1 execute noxelis-orders --remote \
   --command "UPDATE orders SET status='PAID' WHERE id='NX-......'"
 ```
