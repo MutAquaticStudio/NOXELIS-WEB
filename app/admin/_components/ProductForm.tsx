@@ -101,6 +101,24 @@ export function ProductForm({
       </fieldset>
 
       <fieldset className="admin-fieldset">
+        <span className="legend">PHOTO — optional, falls back to the generated flacon render</span>
+        <input type="hidden" name="existing_image_url" value={initial?.imageUrl ?? ""} readOnly />
+        {initial?.imageUrl && (
+          <div className="admin-photo-current">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={initial.imageUrl} alt={`${initial.name} — current photo`} />
+            <label className="admin-checkbox">
+              <input type="checkbox" name="remove_image" /> REMOVE CURRENT PHOTO
+            </label>
+          </div>
+        )}
+        <div className="admin-field">
+          <label>{initial?.imageUrl ? "REPLACE PHOTO" : "UPLOAD PHOTO"} (JPEG/PNG/WEBP, max 5MB)</label>
+          <input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" />
+        </div>
+      </fieldset>
+
+      <fieldset className="admin-fieldset">
         <span className="legend">SENSORY PROFILE</span>
         <div className="admin-field">
           <label>ACCORD</label>

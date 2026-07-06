@@ -1,5 +1,11 @@
 -- NØXELIS orders — D1 schema (applied to the real DB on 2026-07-06;
 -- kept here for local dev: wrangler d1 execute noxelis-orders --local --file schema.sql)
+--
+-- MIGRATION (2026-07-06, product photos): the real DB and any local D1
+-- created before this date are missing products.image_url. Run once:
+--   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN image_url TEXT"
+--   wrangler d1 execute noxelis-orders --local  --command "ALTER TABLE products ADD COLUMN image_url TEXT"
+-- (CREATE TABLE IF NOT EXISTS below won't add the column to an existing table.)
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -35,6 +41,7 @@ CREATE TABLE IF NOT EXISTS products (
   evolution_json TEXT NOT NULL,      -- [{ t, phase, d, mix:[n,n,n] }, ...] — variable length
   molecules_json TEXT NOT NULL,      -- string[]
   story TEXT NOT NULL,               -- may contain inline <em> markup (dangerouslySetInnerHTML)
+  image_url TEXT,                    -- optional real product photo, served from R2 via /media/[key]
   sort_order INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1, -- 0 = soft-deleted: hidden from storefront, kept for historical orders
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

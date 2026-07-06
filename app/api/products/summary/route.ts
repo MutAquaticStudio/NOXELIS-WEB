@@ -15,6 +15,7 @@ export async function GET() {
     volume: p.volume,
     price: p.price,
     visual: p.visual,
+    imageUrl: p.imageUrl,
   }));
   return NextResponse.json(summary);
 }

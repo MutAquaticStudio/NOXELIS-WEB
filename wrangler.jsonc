@@ -14,5 +14,11 @@
       "database_name": "noxelis-orders",
       "database_id": "b78c7cf9-725c-4a6e-973a-15b052bf3622"
     }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "noxelis-media"
+    }
   ]
 }

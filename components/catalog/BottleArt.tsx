@@ -1,12 +1,16 @@
 import type { Product } from "@/lib/products";
 
-type BottleProduct = Pick<Product, "id" | "code" | "name" | "visual">;
+type BottleProduct = Pick<Product, "id" | "code" | "name" | "visual" | "imageUrl">;
 
 /* Flacon — monochrome technical render, port of bottleSVG().
    Gradient ids are namespaced per product+context so multiple
    bottles can coexist on one page. Fully deterministic → server.
-   Prop type is deliberately narrow (id/code/name/visual only) so it
-   also accepts the lightweight CartProduct used client-side. */
+   Prop type is deliberately narrow (id/code/name/visual/imageUrl only)
+   so it also accepts the lightweight CartProduct used client-side.
+
+   When a real photo has been uploaded via /admin (imageUrl set), it
+   replaces the generated render — same aspect ratio (120:208) so
+   layout doesn't shift between specimens with and without a photo. */
 export function BottleArt({
   product: p,
   w = 140,
@@ -16,6 +20,15 @@ export function BottleArt({
   w?: number;
   ctx?: string;
 }) {
+  if (p.imageUrl) {
+    return (
+      <span className="bottle bottle-photo" style={{ width: w, aspectRatio: "120 / 208" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={p.imageUrl} alt={`${p.name} flacon`} width={w} loading="lazy" />
+      </span>
+    );
+  }
+
   const uid = `${p.id}-${ctx}`;
   const lv = p.visual.level;
   const top = (191 - 146 * lv).toFixed(1);

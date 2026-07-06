@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import {
   createProduct,
   updateProduct,
@@ -10,6 +11,28 @@ import {
 import type { Product } from "@/lib/products";
 
 const VISUAL_TYPES = new Set(["mineral", "voltage", "smoke"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/* undefined = no change (keep existing_image_url from parseForm), null =
+   explicit removal (REMOVE IMAGE checked), string = newly uploaded photo. */
+async function handleImageUpload(
+  id: string,
+  formData: FormData
+): Promise<{ error: string } | { imageUrl: string | null | undefined }> {
+  if (formData.get("remove_image") === "on") return { imageUrl: null };
+  const file = formData.get("image_file");
+  if (!(file instanceof File) || file.size === 0) return { imageUrl: undefined };
+  if (file.size > MAX_IMAGE_BYTES) return { error: "IMAGE MUST BE UNDER 5MB" };
+  const ext = IMAGE_EXT[file.type];
+  if (!ext) return { error: "IMAGE MUST BE JPEG, PNG, OR WEBP" };
+
+  const key = `bottles/${id}-${Date.now()}.${ext}`;
+  await getCloudflareContext().env.MEDIA.put(key, await file.arrayBuffer(), {
+    httpMetadata: { contentType: file.type },
+  });
+  return { imageUrl: `/media/${key}` };
+}
 
 function parseCommaList(v: FormDataEntryValue | null): string[] {
   return String(v ?? "")
@@ -73,6 +96,7 @@ function parseForm(formData: FormData): ProductInput {
     evolution: parseEvolution(formData.get("evolution_json")),
     molecules: parseCommaList(formData.get("molecules")),
     story: String(formData.get("story") ?? "").trim(),
+    imageUrl: String(formData.get("existing_image_url") ?? "").trim() || undefined,
   };
 }
 
@@ -102,6 +126,10 @@ export async function createProductAction(_prev: FormState, formData: FormData):
   const err = validateInput(input);
   if (err) return { error: err };
 
+  const img = await handleImageUpload(id, formData);
+  if ("error" in img) return { error: img.error };
+  if (img.imageUrl !== undefined) input.imageUrl = img.imageUrl ?? undefined;
+
   const sortOrder = num(formData.get("sort_order"));
   await createProduct(id, input, sortOrder);
   redirect("/admin");
@@ -115,6 +143,10 @@ export async function updateProductAction(
   const input = parseForm(formData);
   const err = validateInput(input);
   if (err) return { error: err };
+
+  const img = await handleImageUpload(id, formData);
+  if ("error" in img) return { error: img.error };
+  if (img.imageUrl !== undefined) input.imageUrl = img.imageUrl ?? undefined;
 
   await updateProduct(id, input);
   redirect("/admin");

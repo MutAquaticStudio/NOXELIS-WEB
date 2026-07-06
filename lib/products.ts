@@ -30,6 +30,10 @@ export type Product = {
   evolution: { t: string; phase: string; d: string; mix: [number, number, number] }[];
   molecules: string[];
   story: string;
+  /* Real product photo, served from R2 via /media/[key] — set from
+     /admin. When absent, the storefront falls back to the generated
+     BottleArt SVG (see components/catalog/BottleArt.tsx). */
+  imageUrl?: string;
 };
 
 export const money = (n: number) => "$" + n.toLocaleString("en-US");
@@ -39,5 +43,5 @@ export const money = (n: number) => "$" + n.toLocaleString("en-US");
    lib/cart.ts for why the cart can't just call getProductById). */
 export type CartProduct = Pick<
   Product,
-  "id" | "code" | "name" | "concentration" | "volume" | "price" | "visual"
+  "id" | "code" | "name" | "concentration" | "volume" | "price" | "visual" | "imageUrl"
 >;
