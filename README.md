@@ -82,8 +82,7 @@ Root `wrangler.jsonc` (the site's own Worker config):
 | D1 binding `DB` | `noxelis-orders` |
 
 Payment instructions shown on the confirmation screen live in
-`lib/payment.ts` — **fill in the real bank account details before
-going live** (placeholders render verbatim).
+`lib/payment.ts` (bank transfer details are real, set for production).
 
 ### Cloudflare Access on `/admin` (one-time dashboard setup, not automatable)
 
