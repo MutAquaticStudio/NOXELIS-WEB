@@ -6,6 +6,11 @@
 --   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN image_url TEXT"
 --   wrangler d1 execute noxelis-orders --local  --command "ALTER TABLE products ADD COLUMN image_url TEXT"
 -- (CREATE TABLE IF NOT EXISTS below won't add the column to an existing table.)
+--
+-- MIGRATION (2026-07-06, bespoke): new table, safe to apply with the
+-- CREATE TABLE IF NOT EXISTS below via:
+--   wrangler d1 execute noxelis-orders --remote --file schema.sql
+-- (re-running the whole file is safe — every statement is IF NOT EXISTS)
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -48,3 +53,22 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_products_sort ON products (sort_order);
+
+-- Bespoke formulation requests — CALIBRATION routes here when no active
+-- specimen reads within tolerance (lib/calibration.ts). Reviewed/managed
+-- from /admin/bespoke; no automated pricing or fulfillment.
+CREATE TABLE IF NOT EXISTS bespoke_requests (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  status TEXT NOT NULL DEFAULT 'NEW', -- NEW | CONTACTED | QUOTED | CLOSED
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  desired_projection REAL,
+  desired_longevity REAL,
+  desired_volatility REAL,
+  mood_notes TEXT,
+  budget TEXT,
+  source TEXT NOT NULL DEFAULT 'direct' -- 'calibration' | 'direct'
+);
+CREATE INDEX IF NOT EXISTS idx_bespoke_created ON bespoke_requests (created_at DESC);
