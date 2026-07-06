@@ -65,6 +65,54 @@ export async function getAllOrders(): Promise<Order[]> {
   return results.map(rowToOrder);
 }
 
+export type OrderFilter = { status?: OrderStatus; query?: string };
+
+export async function getOrders(filter: OrderFilter): Promise<Order[]> {
+  const clauses: string[] = [];
+  const params: string[] = [];
+  if (filter.status) {
+    clauses.push("status = ?");
+    params.push(filter.status);
+  }
+  if (filter.query) {
+    clauses.push("(id LIKE ? OR customer_name LIKE ? OR customer_email LIKE ?)");
+    const like = `%${filter.query}%`;
+    params.push(like, like, like);
+  }
+  const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const { results } = await db()
+    .prepare(`SELECT * FROM orders ${where} ORDER BY created_at DESC`)
+    .bind(...params)
+    .all<OrderRow>();
+  return results.map(rowToOrder);
+}
+
+export type OrderStats = {
+  totalOrders: number;
+  totalRevenue: number;
+  pendingCount: number;
+  ordersToday: number;
+};
+
+export async function getOrderStats(): Promise<OrderStats> {
+  const row = await db()
+    .prepare(
+      `SELECT
+         COUNT(*) AS total_orders,
+         COALESCE(SUM(CASE WHEN status != 'CANCELLED' THEN subtotal_usd ELSE 0 END), 0) AS total_revenue,
+         COALESCE(SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END), 0) AS pending_count,
+         COALESCE(SUM(CASE WHEN date(created_at) = date('now') THEN 1 ELSE 0 END), 0) AS orders_today
+       FROM orders`
+    )
+    .first<{ total_orders: number; total_revenue: number; pending_count: number; orders_today: number }>();
+  return {
+    totalOrders: row?.total_orders ?? 0,
+    totalRevenue: row?.total_revenue ?? 0,
+    pendingCount: row?.pending_count ?? 0,
+    ordersToday: row?.orders_today ?? 0,
+  };
+}
+
 export async function getOrderById(id: string): Promise<Order | undefined> {
   const row = await db().prepare("SELECT * FROM orders WHERE id = ?").bind(id).first<OrderRow>();
   return row ? rowToOrder(row) : undefined;
