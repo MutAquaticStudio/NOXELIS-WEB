@@ -93,9 +93,10 @@ still open, in priority order:
    mobile viewport, `/admin` CRUD (create/edit/hide a product, incl. a
    non-5-phase evolution timeline) reflecting instantly on the public site.
 
-Also still pending, lower priority: real bank details in `lib/payment.ts`
-(currently placeholder text), and setting the `ORDER_WEBHOOK_URL` secret on
-`workers/orders-api` if order notifications are wanted.
+Also still pending, lower priority: setting the `ORDER_WEBHOOK_URL` secret on
+`workers/orders-api` if order notifications are wanted (NOX to run
+`wrangler secret put ORDER_WEBHOOK_URL` herself). Real bank details in
+`lib/payment.ts` are done.
 
 ## Later (do not start unless asked)
 - CMS for products, Shopify/Medusa migration, i18n (EN/VI), Archive/journal CMS,
