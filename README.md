@@ -123,6 +123,16 @@ Safe to run against the live DB — every statement in `schema.sql` is
 `IF NOT EXISTS`, so this only adds the new table and leaves existing
 data untouched. Manage requests at `/admin/bespoke`.
 
+### Formula changelog — one-time column migration
+
+Products carry an optional public reformulation history
+(`Product.changelog`, edited in `/admin`, rendered on the dossier only
+when non-empty). Run once against the real account:
+
+```bash
+wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
+```
+
 ## RUNBOOK — one page
 
 **Update products, including the skin evolution timeline**
