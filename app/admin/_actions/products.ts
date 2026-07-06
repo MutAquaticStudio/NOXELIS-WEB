@@ -65,6 +65,22 @@ function parseEvolution(v: FormDataEntryValue | null): Product["evolution"] {
   }
 }
 
+function parseChangelog(v: FormDataEntryValue | null): Product["changelog"] {
+  try {
+    const parsed = JSON.parse(String(v ?? "[]"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((c) => ({
+        version: String(c.version ?? "").trim(),
+        date: String(c.date ?? "").trim(),
+        note: String(c.note ?? "").trim(),
+      }))
+      .filter((c) => c.version || c.date || c.note);
+  } catch {
+    return [];
+  }
+}
+
 function parseForm(formData: FormData): ProductInput {
   return {
     code: String(formData.get("code") ?? "").trim(),
@@ -97,6 +113,7 @@ function parseForm(formData: FormData): ProductInput {
     molecules: parseCommaList(formData.get("molecules")),
     story: String(formData.get("story") ?? "").trim(),
     imageUrl: String(formData.get("existing_image_url") ?? "").trim() || undefined,
+    changelog: parseChangelog(formData.get("changelog_json")),
   };
 }
 

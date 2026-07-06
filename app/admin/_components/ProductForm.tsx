@@ -5,8 +5,10 @@ import type { Product } from "@/lib/products";
 import type { FormState } from "../_actions/products";
 
 type EvoPhase = Product["evolution"][number];
+type ChangelogEntry = Product["changelog"][number];
 
 const EMPTY_PHASE: EvoPhase = { t: "", phase: "", d: "", mix: [0, 0, 0] };
+const EMPTY_CHANGELOG_ENTRY: ChangelogEntry = { version: "", date: "", note: "" };
 
 export function ProductForm({
   mode,
@@ -36,10 +38,17 @@ export function ProductForm({
   const addPhase = () => setEvolution((prev) => [...prev, { ...EMPTY_PHASE }]);
   const removePhase = (i: number) => setEvolution((prev) => prev.filter((_, idx) => idx !== i));
 
+  const [changelog, setChangelog] = useState<ChangelogEntry[]>(initial?.changelog ?? []);
+  const updateChangelogEntry = (i: number, patch: Partial<ChangelogEntry>) =>
+    setChangelog((prev) => prev.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
+  const addChangelogEntry = () => setChangelog((prev) => [{ ...EMPTY_CHANGELOG_ENTRY }, ...prev]);
+  const removeChangelogEntry = (i: number) => setChangelog((prev) => prev.filter((_, idx) => idx !== i));
+
   return (
     <form action={formAction} className="admin-form">
       {state.error && <div className="admin-error">⚠ {state.error}</div>}
       <input type="hidden" name="evolution_json" value={JSON.stringify(evolution)} readOnly />
+      <input type="hidden" name="changelog_json" value={JSON.stringify(changelog)} readOnly />
 
       <fieldset className="admin-fieldset">
         <span className="legend">IDENTITY</span>
@@ -265,6 +274,39 @@ export function ProductForm({
         ))}
         <button type="button" className="admin-add" onClick={addPhase}>
           + ADD PHASE
+        </button>
+      </fieldset>
+
+      <fieldset className="admin-fieldset">
+        <span className="legend">FORMULA CHANGELOG — public reformulation history, published on the dossier when non-empty</span>
+        {changelog.map((c, i) => (
+          <div className="admin-evo-row" key={i}>
+            <div className="admin-grid">
+              <div className="admin-field">
+                <label>VERSION (e.g. v1.2)</label>
+                <input value={c.version} onChange={(e) => updateChangelogEntry(i, { version: e.target.value })} required />
+              </div>
+              <div className="admin-field">
+                <label>DATE (e.g. 2026-04)</label>
+                <input value={c.date} onChange={(e) => updateChangelogEntry(i, { date: e.target.value })} required />
+              </div>
+            </div>
+            <div className="admin-field">
+              <label>WHAT CHANGED, AND WHY</label>
+              <textarea
+                value={c.note}
+                onChange={(e) => updateChangelogEntry(i, { note: e.target.value })}
+                rows={2}
+                required
+              />
+            </div>
+            <button type="button" className="admin-remove" onClick={() => removeChangelogEntry(i)}>
+              REMOVE ENTRY ×
+            </button>
+          </div>
+        ))}
+        <button type="button" className="admin-add" onClick={addChangelogEntry}>
+          + ADD CHANGELOG ENTRY
         </button>
       </fieldset>
 

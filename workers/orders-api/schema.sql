@@ -11,6 +11,11 @@
 -- CREATE TABLE IF NOT EXISTS below via:
 --   wrangler d1 execute noxelis-orders --remote --file schema.sql
 -- (re-running the whole file is safe — every statement is IF NOT EXISTS)
+--
+-- MIGRATION (2026-07-06, formula changelog): the real DB and any local
+-- D1 created before this date are missing products.changelog_json. Run:
+--   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
+--   wrangler d1 execute noxelis-orders --local  --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -47,6 +52,7 @@ CREATE TABLE IF NOT EXISTS products (
   molecules_json TEXT NOT NULL,      -- string[]
   story TEXT NOT NULL,               -- may contain inline <em> markup (dangerouslySetInnerHTML)
   image_url TEXT,                    -- optional real product photo, served from R2 via /media/[key]
+  changelog_json TEXT NOT NULL DEFAULT '[]', -- [{ version, date, note }, ...] reformulation history, public
   sort_order INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1, -- 0 = soft-deleted: hidden from storefront, kept for historical orders
   created_at TEXT NOT NULL DEFAULT (datetime('now')),

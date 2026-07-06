@@ -34,6 +34,9 @@ export type Product = {
      /admin. When absent, the storefront falls back to the generated
      BottleArt SVG (see components/catalog/BottleArt.tsx). */
   imageUrl?: string;
+  /* Reformulation history, published as-is on the dossier (no section
+     rendered when empty) — version + date + what changed and why. */
+  changelog: { version: string; date: string; note: string }[];
 };
 
 export const money = (n: number) => "$" + n.toLocaleString("en-US");

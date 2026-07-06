@@ -117,6 +117,29 @@ export async function ProductDossier({ product: p }: { product: Product }) {
         </div>
       </div>
 
+      {p.changelog.length > 0 && (
+        <div className="d-section reveal">
+          <div className="d-section-head">
+            <span className="sec-idx">D-04·B</span>
+            <h3>FORMULA CHANGELOG</h3>
+            <span className="sec-sub mono" style={{ marginLeft: "auto" }}>
+              REFORMULATION HISTORY — PUBLIC
+            </span>
+          </div>
+          <ul className="changelog-list">
+            {p.changelog.map((c, i) => (
+              <li key={i}>
+                <div className="changelog-head mono">
+                  <span className="changelog-version">{c.version}</span>
+                  <span className="changelog-date">{c.date}</span>
+                </div>
+                <p>{c.note}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="d-section related">
         <div className="d-section-head">
           <span className="sec-idx">D-05</span>

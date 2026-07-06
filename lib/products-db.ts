@@ -27,6 +27,7 @@ type ProductRow = {
   molecules_json: string;
   story: string;
   image_url: string | null;
+  changelog_json: string;
   sort_order: number;
   active: number;
 };
@@ -50,6 +51,7 @@ function rowToProduct(row: ProductRow): Product {
     molecules: JSON.parse(row.molecules_json),
     story: row.story,
     imageUrl: row.image_url ?? undefined,
+    changelog: JSON.parse(row.changelog_json),
   };
 }
 
@@ -95,6 +97,7 @@ function toRowValues(p: ProductInput) {
     JSON.stringify(p.molecules),
     p.story,
     p.imageUrl ?? null,
+    JSON.stringify(p.changelog),
   ] as const;
 }
 
@@ -102,8 +105,8 @@ export async function createProduct(id: string, p: ProductInput, sortOrder: numb
   const v = toRowValues(p);
   await db()
     .prepare(
-      `INSERT INTO products (id, code, name, batch, tagline, concentration, volume, price, accord, behavior, visual_type, visual_level, notes_json, profile_json, evolution_json, molecules_json, story, image_url, sort_order, active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
+      `INSERT INTO products (id, code, name, batch, tagline, concentration, volume, price, accord, behavior, visual_type, visual_level, notes_json, profile_json, evolution_json, molecules_json, story, image_url, changelog_json, sort_order, active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
     )
     .bind(id, ...v, sortOrder)
     .run();
@@ -114,7 +117,7 @@ export async function updateProduct(id: string, p: ProductInput) {
   await db()
     .prepare(
       `UPDATE products SET code=?, name=?, batch=?, tagline=?, concentration=?, volume=?, price=?, accord=?, behavior=?,
-         visual_type=?, visual_level=?, notes_json=?, profile_json=?, evolution_json=?, molecules_json=?, story=?, image_url=?,
+         visual_type=?, visual_level=?, notes_json=?, profile_json=?, evolution_json=?, molecules_json=?, story=?, image_url=?, changelog_json=?,
          updated_at=datetime('now')
        WHERE id=?`
     )

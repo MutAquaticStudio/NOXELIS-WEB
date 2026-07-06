@@ -479,6 +479,14 @@ footer{position:relative;z-index:10;border-top:1px solid var(--line-soft);
   padding-left:16px;position:relative}
 .notes-col li::before{content:'';position:absolute;left:0;top:.62em;width:4px;height:4px;
   border:1px solid rgba(255,255,255,.5);border-radius:50%}
+
+/* ── Formula changelog ────────────────────────────────────────── */
+.changelog-list{list-style:none;display:grid;gap:1px;background:var(--line-soft);border:1px solid var(--line-soft)}
+.changelog-list li{background:rgba(5,5,5,.6);padding:20px 24px}
+.changelog-head{display:flex;gap:18px;align-items:baseline;margin-bottom:8px}
+.changelog-version{font-size:12px;letter-spacing:.14em;color:var(--text)}
+.changelog-date{font-size:9px;letter-spacing:.2em;color:var(--dim)}
+.changelog-list p{color:var(--muted);font-size:13px;letter-spacing:.03em;line-height:1.6;max-width:70ch}
 .prof-grid{display:grid;grid-template-columns:1fr 1fr;
   gap:20px clamp(30px,6vw,80px)}
 .prof-row{display:grid;grid-template-columns:112px 1fr 40px;gap:16px;align-items:center}
