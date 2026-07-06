@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminNav } from "./_components/AdminNav";
 
 export const metadata = { title: "ADMIN — NØXELIS" };
 
@@ -10,7 +10,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="admin-body">
       <div className="admin-topbar">
         <span className="brand">NØXELIS // ADMIN</span>
-        <Link href="/">← BACK TO SITE</Link>
+        <AdminNav />
       </div>
       {children}
     </div>
