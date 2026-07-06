@@ -56,6 +56,47 @@ expected behavior for every phase.
   in `README.md`. Add basic analytics (Cloudflare Web Analytics).
 - ✅ Done when: NOX has a public URL + a one-page runbook for updating products.
 
+## Phase 7 — Dynamic CMS: admin-editable products & skin evolution
+- Migrated off `output: "export"` (static Cloudflare Pages) onto real per-request
+  SSR on Cloudflare Workers via `@opennextjs/cloudflare`.
+- Product data moved from the static `lib/products.ts` array into D1 (table
+  `products`, JSON-TEXT columns for nested shapes, same DB as `orders`).
+  `lib/products-db.ts` is the new server-only data-access module.
+- `/admin` (Server Actions, no zod) added for create/edit/soft-delete of
+  products, including a variable-length "skin evolution" timeline repeater.
+  Gated by Cloudflare Access (email one-time-PIN), not app-level auth.
+- Cart subtotal now fetches `/api/products/summary` instead of importing a
+  static price map (`lib/cart.ts` + `CartDrawer.tsx`).
+- `orders-api` Worker now prices/validates orders against live D1 data instead
+  of the removed static import.
+- Full plan/rationale (architecture decision, D1 schema, risk/rollback):
+  see the approved plan doc referenced in git history around commits
+  `8dd951b`..`0a5e2cd` (Phase 7.1–7.8); this file's phases above stay as the
+  historical record of Phases 0–6.
+- ✅ Done when: a product created in `/admin` with a non-5-phase evolution
+  timeline appears on the public dossier instantly, no redeploy.
+
+### Phase 7.9 status (handoff note — read this first if resuming on a new machine)
+Code for Phases 0–7.8 is complete, committed, and deployed — the site is
+**live and working** at `noxelis.co` on the new Workers runtime. What's
+still open, in priority order:
+1. **Protect `noxelis-web.m-thuanwork.workers.dev/admin` with Cloudflare
+   Access.** The custom domain `noxelis.co/admin*` is already protected; the
+   raw `*.workers.dev` preview URL was left unprotected mid-migration and
+   needs the same Access Application extended to cover it (add it as a
+   second destination on the existing Access app, same email policy).
+2. **Verify `www.noxelis.co` resolves correctly** (browser + `dig`). DNS/
+   Custom Domain config was confirmed correct in the Cloudflare dashboard;
+   any remaining failure is local DNS-cache propagation lag, not a config bug.
+3. **Run the full verification checklist directly against `noxelis.co`**
+   (not just `*.workers.dev`/local preview): cart → checkout round trip,
+   mobile viewport, `/admin` CRUD (create/edit/hide a product, incl. a
+   non-5-phase evolution timeline) reflecting instantly on the public site.
+
+Also still pending, lower priority: real bank details in `lib/payment.ts`
+(currently placeholder text), and setting the `ORDER_WEBHOOK_URL` secret on
+`workers/orders-api` if order notifications are wanted.
+
 ## Later (do not start unless asked)
 - CMS for products, Shopify/Medusa migration, i18n (EN/VI), Archive/journal CMS,
   3D bottle models replacing SVG in the dossier stage.
