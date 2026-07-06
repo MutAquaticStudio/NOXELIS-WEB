@@ -14,12 +14,10 @@ export const PAYMENT_OPTIONS: {
   { id: "GATEWAY_SOON", label: "VNPAY / MOMO — SOON", enabled: false },
 ];
 
-/* TODO(NOX): thay thông tin tài khoản thật trước khi lên production —
-   placeholder được hiển thị nguyên văn trên màn hình xác nhận. */
 export const BANK_TRANSFER_DETAILS = {
-  bank: "— BANK NAME PENDING —",
-  account: "— ACCOUNT NO PENDING —",
-  holder: "— HOLDER PENDING —",
+  bank: "TECHCOMBANK",
+  account: "5843101098",
+  holder: "LE MINH THUAN",
   memo: (orderId: string) => `NOXELIS ${orderId}`,
 };
 
