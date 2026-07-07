@@ -22,6 +22,12 @@ export type CheckoutDetails = {
     note?: string;
   };
   paymentMethod: PaymentMethod;
+  /* TRANSMISSION GIFT — sealed for the recipient, not the buyer.
+     Ignored by the mock provider. */
+  gift?: {
+    recipientEmail: string;
+    message: string;
+  };
 };
 
 export type CheckoutResult = {
@@ -79,6 +85,7 @@ async function cloudflareCheckout(
         lines,
         customer: details.customer,
         paymentMethod: details.paymentMethod,
+        gift: details.gift,
       }),
     });
     const data = (await res.json()) as { ok: boolean; orderId?: string; subtotal?: number; error?: string };

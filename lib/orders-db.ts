@@ -129,6 +129,32 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
   return row ? rowToOrder(row) : undefined;
 }
 
+export type GiftTransmission = {
+  senderName: string;
+  message: string;
+  createdAt: string;
+  lines: OrderLine[];
+};
+
+/* Public lookup for /unlock/[token] — deliberately narrow (no email,
+   phone, or shipping address) since anyone holding the token can
+   read this, same bearer-token model as magic_links. */
+export async function getGiftByToken(token: string): Promise<GiftTransmission | undefined> {
+  const row = await db()
+    .prepare(
+      "SELECT customer_name, gift_message, created_at, lines_json FROM orders WHERE gift_unlock_token = ? AND is_gift = 1"
+    )
+    .bind(token)
+    .first<{ customer_name: string; gift_message: string; created_at: string; lines_json: string }>();
+  if (!row) return undefined;
+  return {
+    senderName: row.customer_name,
+    message: row.gift_message,
+    createdAt: row.created_at,
+    lines: JSON.parse(row.lines_json),
+  };
+}
+
 export async function setOrderStatus(id: string, status: OrderStatus) {
   await db().prepare("UPDATE orders SET status = ? WHERE id = ?").bind(status, id).run();
 }

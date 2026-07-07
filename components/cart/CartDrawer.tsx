@@ -18,7 +18,7 @@ type Checkout =
   | { phase: "idle" }
   | { phase: "form"; error?: string }
   | { phase: "running"; log: string[] }
-  | { phase: "done"; orderId: string; paymentMethod: PaymentMethod };
+  | { phase: "done"; orderId: string; paymentMethod: PaymentMethod; isGift: boolean };
 
 const EMPTY_FORM = {
   name: "",
@@ -26,6 +26,8 @@ const EMPTY_FORM = {
   phone: "",
   address: "",
   note: "",
+  giftRecipientEmail: "",
+  giftMessage: "",
 };
 
 export function CartDrawer() {
@@ -40,6 +42,7 @@ export function CartDrawer() {
   const [checkout, setCheckout] = useState<Checkout>({ phase: "idle" });
   const [form, setForm] = useState(EMPTY_FORM);
   const [payment, setPayment] = useState<PaymentMethod>("BANK_TRANSFER");
+  const [isGift, setIsGift] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [products, setProducts] = useState<Record<string, CartProduct>>({});
 
@@ -108,6 +111,19 @@ export function CartDrawer() {
       setCheckout({ phase: "form", error: "SHIPPING ADDRESS REQUIRED" });
       return;
     }
+    if (isGift) {
+      const recipientEmail = form.giftRecipientEmail.trim();
+      const message = form.giftMessage.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+        setCheckout({ phase: "form", error: "VALID RECIPIENT EMAIL REQUIRED" });
+        return;
+      }
+      if (!message) {
+        setCheckout({ phase: "form", error: "WRITE A MESSAGE FOR THE RECIPIENT" });
+        return;
+      }
+      details.gift = { recipientEmail, message };
+    }
     setCheckout({ phase: "running", log: [] });
     const res = await CommerceAdapter.checkout(
       lines,
@@ -122,7 +138,7 @@ export function CartDrawer() {
       setCheckout({ phase: "form", error: res.error ?? "TRANSMISSION FAILED" });
       return;
     }
-    setCheckout({ phase: "done", orderId: res.orderId, paymentMethod: payment });
+    setCheckout({ phase: "done", orderId: res.orderId, paymentMethod: payment, isGift });
   };
 
   const joined = lines
@@ -256,6 +272,22 @@ export function CartDrawer() {
                 NOTE (OPTIONAL)
                 <input {...field("note")} />
               </label>
+              <label className="admin-checkbox" style={{ marginTop: 4 }}>
+                <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
+                THIS IS A TRANSMISSION (GIFT) — SEAL A MESSAGE FOR THE RECIPIENT
+              </label>
+              {isGift && (
+                <>
+                  <label>
+                    RECIPIENT EMAIL — THEY&apos;RE NOTIFIED, NOT YOU
+                    <input type="email" required {...field("giftRecipientEmail")} />
+                  </label>
+                  <label>
+                    MESSAGE — SEALED UNTIL THEY OPEN IT, NEVER PRINTED ON THE PACKAGE
+                    <textarea required rows={3} {...field("giftMessage")} />
+                  </label>
+                </>
+              )}
               <div className="pay-opts" role="radiogroup" aria-label="Payment method">
                 {PAYMENT_OPTIONS.map((opt) =>
                   opt.enabled ? (
@@ -314,6 +346,12 @@ export function CartDrawer() {
                 A confirmation will follow by email. Keep the order code — it is
                 the tracking key for your transmission.
               </p>
+              {checkout.isGift && (
+                <div className="pay-note">
+                  TRANSMISSION SEALED — the recipient has been notified separately. Your message was not
+                  printed anywhere in this confirmation.
+                </div>
+              )}
               <button
                 className="btn solid checkout-btn"
                 onClick={() => {
@@ -321,6 +359,7 @@ export function CartDrawer() {
                   closeCart();
                   setCheckout({ phase: "idle" });
                   setForm(EMPTY_FORM);
+                  setIsGift(false);
                 }}
               >
                 <CornerBrackets />

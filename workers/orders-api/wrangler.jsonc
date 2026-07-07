@@ -12,7 +12,12 @@
   ],
   "vars": {
     // Comma-separated origins allowed to call the API.
-    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8788,https://noxelis.pages.dev,https://*.noxelis.pages.dev,https://noxelis.co,https://www.noxelis.co"
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:8788,https://noxelis.pages.dev,https://*.noxelis.pages.dev,https://noxelis.co,https://www.noxelis.co",
+    // Canonical public site origin — used to build the /unlock/[token]
+    // link emailed to gift recipients. Deliberately separate from
+    // ALLOWED_ORIGINS (whose first entry is a localhost dev origin,
+    // not safe to reuse as "the" site URL).
+    "SITE_ORIGIN": "https://noxelis.co"
     // ORDER_WEBHOOK_URL is a secret: wrangler secret put ORDER_WEBHOOK_URL
   }
 }

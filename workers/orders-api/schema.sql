@@ -28,6 +28,14 @@
 -- re-run via `wrangler d1 execute noxelis-orders --remote --file
 -- schema.sql`. Also requires deploying workers/capsule-cron (see its
 -- own README note) — that Worker is what actually delivers capsules.
+--
+-- MIGRATION (2026-07-07, transmission gift): the real DB and any
+-- local D1 created before this date are missing these columns. Run:
+--   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN is_gift INTEGER NOT NULL DEFAULT 0"
+--   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_recipient_email TEXT"
+--   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_message TEXT"
+--   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_unlock_token TEXT"
+-- (run against --local too for both orders-api/ and the project root)
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -39,8 +47,13 @@ CREATE TABLE IF NOT EXISTS orders (
   shipping_address TEXT NOT NULL,
   note TEXT,
   lines_json TEXT NOT NULL,
-  subtotal_usd INTEGER NOT NULL
+  subtotal_usd INTEGER NOT NULL,
+  is_gift INTEGER NOT NULL DEFAULT 0,
+  gift_recipient_email TEXT,        -- notified + required to view /unlock/[token]
+  gift_message TEXT,
+  gift_unlock_token TEXT            -- NULL unless is_gift; bearer token, same model as magic_links
 );
+CREATE INDEX IF NOT EXISTS idx_orders_gift_token ON orders (gift_unlock_token);
 CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at DESC);
 
 -- NØXELIS products — single source of truth for catalog data (Phase 7).

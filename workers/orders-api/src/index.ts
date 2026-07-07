@@ -10,10 +10,13 @@
 export interface Env {
   DB: D1Database;
   ALLOWED_ORIGINS: string;
+  SITE_ORIGIN: string;
   ORDER_WEBHOOK_URL?: string;
+  RESEND_API_KEY?: string;
 }
 
 type OrderLine = { id: string; qty: number };
+type Gift = { recipientEmail: string; message: string };
 type OrderBody = {
   lines: OrderLine[];
   customer: {
@@ -24,6 +27,7 @@ type OrderBody = {
     note?: string;
   };
   paymentMethod: "BANK_TRANSFER" | "COD";
+  gift?: Gift;
 };
 
 type ProductLookup = { id: string; code: string; price: number };
@@ -89,12 +93,24 @@ async function validate(
   const note = c.note ? String(c.note).trim().slice(0, 500) : undefined;
   if (typeof b.paymentMethod !== "string" || !PAYMENT_METHODS.has(b.paymentMethod))
     return { ok: false, error: "BAD PAYMENT METHOD" };
+
+  let gift: Gift | undefined;
+  if (b.gift) {
+    const recipientEmail = String(b.gift.recipientEmail ?? "").trim();
+    const message = String(b.gift.message ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail) || recipientEmail.length > 200)
+      return { ok: false, error: "BAD RECIPIENT EMAIL" };
+    if (!message || message.length > 1000) return { ok: false, error: "GIFT MESSAGE REQUIRED (MAX 1000 CHARS)" };
+    gift = { recipientEmail, message };
+  }
+
   return {
     ok: true,
     order: {
       lines: b.lines.map((l) => ({ id: l.id, qty: l.qty })),
       customer: { name, email, phone, address, note },
       paymentMethod: b.paymentMethod as OrderBody["paymentMethod"],
+      gift,
     },
   };
 }
@@ -103,6 +119,29 @@ function orderId(): string {
   const stamp = new Date().toISOString().slice(2, 10).replace(/-/g, "");
   const rand = crypto.getRandomValues(new Uint32Array(1))[0] % 900 + 100;
   return `NX-${stamp}-${rand}`;
+}
+
+function giftToken(): string {
+  return crypto.randomUUID().replace(/-/g, "");
+}
+
+async function notifyGiftRecipient(env: Env, gift: Gift, token: string): Promise<void> {
+  const unlockUrl = `${env.SITE_ORIGIN}/unlock/${token}`;
+  const body = {
+    from: "NØXELIS <account@noxelis.co>",
+    to: gift.recipientEmail,
+    subject: "NØXELIS — A TRANSMISSION IS WAITING FOR YOU",
+    text: `Someone sent you a transmission through NØXELIS.\n\n${unlockUrl}\n\nOpen it to reveal the specimen and their message.`,
+  };
+  if (!env.RESEND_API_KEY) {
+    console.log(`[gift:dev] would notify ${gift.recipientEmail} — ${unlockUrl}`);
+    return;
+  }
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => {});
 }
 
 async function notifyWebhook(
@@ -140,9 +179,10 @@ export default {
       const v = await validate(env, body);
       if (!v.ok) return json({ ok: false, error: v.error }, 400, cors);
 
-      const { lines, customer, paymentMethod } = v.order;
+      const { lines, customer, paymentMethod, gift } = v.order;
       const products = await Promise.all(lines.map((l) => byId(env, l.id)));
       const subtotal = lines.reduce((n, l, i) => n + l.qty * products[i]!.price, 0);
+      const token = gift ? giftToken() : null;
 
       // retry on the (unlikely) id collision
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -150,8 +190,9 @@ export default {
         try {
           await env.DB.prepare(
             `INSERT INTO orders (id, payment_method, customer_name, customer_email,
-               customer_phone, shipping_address, note, lines_json, subtotal_usd)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+               customer_phone, shipping_address, note, lines_json, subtotal_usd,
+               is_gift, gift_recipient_email, gift_message, gift_unlock_token)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
             .bind(
               id,
@@ -162,7 +203,11 @@ export default {
               customer.address,
               customer.note ?? null,
               JSON.stringify(lines),
-              subtotal
+              subtotal,
+              gift ? 1 : 0,
+              gift?.recipientEmail ?? null,
+              gift?.message ?? null,
+              token
             )
             .run();
           ctx.waitUntil(
@@ -175,6 +220,7 @@ export default {
               paymentMethod,
             })
           );
+          if (gift && token) ctx.waitUntil(notifyGiftRecipient(env, gift, token));
           return json({ ok: true, orderId: id, subtotal }, 201, cors);
         } catch (e) {
           if (attempt === 2) throw e;
