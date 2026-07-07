@@ -10,15 +10,22 @@ import { DossierEscape } from "./DossierEscape";
 import { ScentTimeline } from "./ScentTimeline";
 import { TechnicalProfile } from "./TechnicalProfile";
 import { MoleculeMap } from "./MoleculeMap";
+import { getWearLogAggregate, MIN_WEAR_LOG_SAMPLE } from "@/lib/wear-log-db";
 
 const ROMAN = ["I", "II", "III"] as const;
 const NOTE_KEYS = ["top", "heart", "base"] as const;
+
+function fmt(n: number) {
+  return n.toFixed(2);
+}
 
 export async function ProductDossier({ product: p }: { product: Product }) {
   const all = await getAllProducts();
   const idx = all.findIndex((x) => x.id === p.id);
   const others = all.filter((x) => x.id !== p.id);
   const total = String(all.length).padStart(2, "0");
+  const wearAgg = await getWearLogAggregate(p.id);
+  const showVariance = wearAgg.count >= MIN_WEAR_LOG_SAMPLE;
 
   return (
     <article className="dossier">
@@ -103,6 +110,29 @@ export async function ProductDossier({ product: p }: { product: Product }) {
           <h3>TECHNICAL PROFILE</h3>
         </div>
         <TechnicalProfile product={p} />
+        {showVariance && (
+          <div className="variance-block mono">
+            <span className="variance-label">OBSERVED — {wearAgg.count} WEARERS SELF-REPORTED</span>
+            {wearAgg.projection && (
+              <div className="variance-row">
+                <span>PROJECTION</span>
+                <span>
+                  ENGINEERED {fmt(p.profile.projection)} · OBSERVED {fmt(wearAgg.projection.min)}–
+                  {fmt(wearAgg.projection.max)}, MEDIAN {fmt(wearAgg.projection.median)}
+                </span>
+              </div>
+            )}
+            {wearAgg.longevity && (
+              <div className="variance-row">
+                <span>LONGEVITY</span>
+                <span>
+                  ENGINEERED {fmt(p.profile.longevity)} · OBSERVED {fmt(wearAgg.longevity.min)}–
+                  {fmt(wearAgg.longevity.max)}, MEDIAN {fmt(wearAgg.longevity.median)}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="d-section reveal">

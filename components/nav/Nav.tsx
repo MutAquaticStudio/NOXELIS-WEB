@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/formula", label: "FORMULA" },
   { href: "/calibration", label: "CALIBRATION" },
   { href: "/about", label: "ABOUT" },
+  { href: "/account", label: "ACCOUNT" },
 ];
 
 export function Nav({

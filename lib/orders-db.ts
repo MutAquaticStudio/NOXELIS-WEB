@@ -113,6 +113,17 @@ export async function getOrderStats(): Promise<OrderStats> {
   };
 }
 
+/* Exact, case-insensitive match on customer_email — used by /account
+   to show a signed-in customer's own orders (no customer_id column;
+   see the migration note in schema.sql for why). */
+export async function getOrdersByEmail(email: string): Promise<Order[]> {
+  const { results } = await db()
+    .prepare("SELECT * FROM orders WHERE lower(customer_email) = lower(?) ORDER BY created_at DESC")
+    .bind(email)
+    .all<OrderRow>();
+  return results.map(rowToOrder);
+}
+
 export async function getOrderById(id: string): Promise<Order | undefined> {
   const row = await db().prepare("SELECT * FROM orders WHERE id = ?").bind(id).first<OrderRow>();
   return row ? rowToOrder(row) : undefined;

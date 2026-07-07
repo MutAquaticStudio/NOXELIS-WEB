@@ -487,6 +487,12 @@ footer{position:relative;z-index:10;border-top:1px solid var(--line-soft);
 .changelog-version{font-size:12px;letter-spacing:.14em;color:var(--text)}
 .changelog-date{font-size:9px;letter-spacing:.2em;color:var(--dim)}
 .changelog-list p{color:var(--muted);font-size:13px;letter-spacing:.03em;line-height:1.6;max-width:70ch}
+
+.variance-block{margin-top:26px;padding-top:20px;border-top:1px dashed var(--line-soft);
+  display:grid;gap:10px}
+.variance-label{font-size:8.5px;letter-spacing:.24em;color:var(--dim)}
+.variance-row{display:flex;gap:14px;flex-wrap:wrap;font-size:9.5px;letter-spacing:.1em;color:var(--muted)}
+.variance-row span:first-child{color:var(--silver);min-width:80px}
 .prof-grid{display:grid;grid-template-columns:1fr 1fr;
   gap:20px clamp(30px,6vw,80px)}
 .prof-row{display:grid;grid-template-columns:112px 1fr 40px;gap:16px;align-items:center}

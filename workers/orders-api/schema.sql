@@ -16,6 +16,13 @@
 -- D1 created before this date are missing products.changelog_json. Run:
 --   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
 --   wrangler d1 execute noxelis-orders --local  --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
+--
+-- MIGRATION (2026-07-06, customer accounts): new tables, safe to apply
+-- with the CREATE TABLE IF NOT EXISTS below via:
+--   wrangler d1 execute noxelis-orders --remote --file schema.sql
+-- Orders are NOT linked by a foreign key — /account matches orders to
+-- a signed-in customer by email at read time (see lib/account-db.ts),
+-- so guest checkout needs no changes at all.
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -78,3 +85,49 @@ CREATE TABLE IF NOT EXISTS bespoke_requests (
   source TEXT NOT NULL DEFAULT 'direct' -- 'calibration' | 'direct'
 );
 CREATE INDEX IF NOT EXISTS idx_bespoke_created ON bespoke_requests (created_at DESC);
+
+-- Customer accounts — passwordless (magic link email). No PII beyond
+-- what checkout already collects; orders are matched by email at read
+-- time in /account, not by a foreign key (see comment above).
+CREATE TABLE IF NOT EXISTS customers (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- One-time login tokens emailed to the customer; consumed on first use.
+CREATE TABLE IF NOT EXISTS magic_links (
+  token TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_magic_links_expires ON magic_links (expires_at);
+
+-- Signed-in sessions — opaque token in an httpOnly cookie, looked up
+-- server-side on every /account request (lib/auth.ts).
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Customer-submitted wear observations — the data behind the dossier's
+-- OBSERVED variance readout (lib/wear-log-db.ts). Self-reported, on
+-- the same 0–1 scale as products.profile so it's directly comparable
+-- to the engineered spec.
+CREATE TABLE IF NOT EXISTS wear_logs (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  product_id TEXT NOT NULL,
+  worn_at TEXT NOT NULL,             -- date the customer applied it, e.g. 2026-07-06
+  observed_projection REAL,
+  observed_longevity REAL,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_wear_logs_product ON wear_logs (product_id);
+CREATE INDEX IF NOT EXISTS idx_wear_logs_customer ON wear_logs (customer_id);
