@@ -133,6 +133,36 @@ when non-empty). Run once against the real account:
 wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
 ```
 
+### Customer accounts — one-time table migration + email setup
+
+`/account` adds passwordless customer sign-in (magic link, no
+passwords stored — `lib/auth.ts`) and a self-reported wear log that
+feeds an OBSERVED variance readout on the dossier once a specimen has
+`MIN_WEAR_LOG_SAMPLE` reports (`lib/wear-log-db.ts`). New tables:
+`customers`, `magic_links`, `sessions`, `wear_logs`.
+
+```bash
+wrangler d1 execute noxelis-orders --remote --file workers/orders-api/schema.sql
+```
+
+Safe to re-run — every statement is `IF NOT EXISTS`. Orders are
+matched to a signed-in customer by email at read time, not a foreign
+key, so nothing about guest checkout changes.
+
+Magic-link emails go through [Resend](https://resend.com) if
+`RESEND_API_KEY` is set:
+
+```bash
+wrangler secret put RESEND_API_KEY
+```
+
+Without it, the sign-in link is written to the Worker's console log
+instead of emailed — useful for local dev, but **set the secret
+before relying on this in production** or customers won't receive
+their link. The `from` address in `lib/email.ts`
+(`account@noxelis.co`) needs that domain verified in the Resend
+dashboard.
+
 ## RUNBOOK — one page
 
 **Update products, including the skin evolution timeline**
