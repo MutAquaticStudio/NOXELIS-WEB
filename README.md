@@ -78,7 +78,9 @@ Root `wrangler.jsonc` (the site's own Worker config):
 | Setting | Value |
 |---|---|
 | `ALLOWED_ORIGINS` var | comma-separated site origins, supports `https://*.noxelis.pages.dev`-style wildcards |
+| `SITE_ORIGIN` var | canonical site URL, used to build `/unlock/[token]` gift links — deliberately separate from `ALLOWED_ORIGINS` |
 | `ORDER_WEBHOOK_URL` secret | optional order notification (Discord-compatible JSON `content`); set via `npx wrangler secret put ORDER_WEBHOOK_URL` |
+| `RESEND_API_KEY` secret | required for gift-recipient emails to actually send; set via `npx wrangler secret put RESEND_API_KEY` (can be the same key as the main site's) |
 | D1 binding `DB` | `noxelis-orders` |
 
 Payment instructions shown on the confirmation screen live in
@@ -184,6 +186,24 @@ Runs daily at 09:00 UTC (`triggers.crons` in
 what it would have sent instead of sending it — same dev fallback as
 the sign-in email. Test a run manually anytime:
 `curl -X POST https://noxelis-capsule-cron.<subdomain>.workers.dev/run`.
+
+### Transmission gift — column migration + a var to set
+
+Checking "THIS IS A TRANSMISSION" at checkout seals a message for a
+recipient (not the buyer), unlocked at `/unlock/[token]`.
+
+```bash
+wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN is_gift INTEGER NOT NULL DEFAULT 0"
+wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_recipient_email TEXT"
+wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_message TEXT"
+wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_unlock_token TEXT"
+```
+
+`workers/orders-api/wrangler.jsonc` already sets `SITE_ORIGIN` to
+`https://noxelis.co` (used to build the unlock link) — update it if
+the production domain ever changes. Recipient notifications go
+through the same `RESEND_API_KEY` secret as the sign-in email; also
+falls back to a console log without it.
 
 ## RUNBOOK — one page
 
