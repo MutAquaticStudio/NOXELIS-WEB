@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "noxelis-capsule-cron",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noxelis-orders",
+      "database_id": "b78c7cf9-725c-4a6e-973a-15b052bf3622"
+    }
+  ],
+  "triggers": {
+    // Once a day at 09:00 UTC — capsules aren't time-sensitive to the
+    // hour, just the day, so daily is enough.
+    "crons": ["0 9 * * *"]
+  }
+  // RESEND_API_KEY is a secret: wrangler secret put RESEND_API_KEY
+}

@@ -1,14 +1,22 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { addWearLogAction, type WearLogFormState } from "@/app/(site)/account/_actions";
 
 const initialState: WearLogFormState = {};
+
+function addMonths(months: number): string {
+  const d = new Date();
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
 
 export function WearLogForm({ ownedProducts }: { ownedProducts: { id: string; code: string; name: string }[] }) {
   const [state, formAction, pending] = useActionState(addWearLogAction, initialState);
   const [projection, setProjection] = useState(0.5);
   const [longevity, setLongevity] = useState(0.5);
+  const sealInputRef = useRef<HTMLInputElement>(null);
+  const [minSealDate] = useState(() => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
 
   if (!ownedProducts.length) return null;
 
@@ -66,9 +74,24 @@ export function WearLogForm({ ownedProducts }: { ownedProducts: { id: string; co
       </div>
 
       <label>
-        NOTE (OPTIONAL)
-        <textarea name="note" rows={2} placeholder="Conditions, occasion, anything worth logging" />
+        NOTE {"—"} REQUIRED IF SEALING A CAPSULE, OPTIONAL OTHERWISE
+        <textarea name="note" rows={2} placeholder="What's happening today? This is what comes back to you." />
       </label>
+
+      <div className="bespoke-grid">
+        <label>
+          SEAL FOR (OPTIONAL) — DELIVERED BACK BY EMAIL ON THIS DATE
+          <input ref={sealInputRef} name="seal_until" type="date" min={minSealDate} />
+        </label>
+        <div className="admin-status-row" style={{ alignItems: "end", paddingBottom: 2 }}>
+          <button type="button" className="admin-btn" onClick={() => sealInputRef.current && (sealInputRef.current.value = addMonths(6))}>
+            +6 MONTHS
+          </button>
+          <button type="button" className="admin-btn" onClick={() => sealInputRef.current && (sealInputRef.current.value = addMonths(12))}>
+            +1 YEAR
+          </button>
+        </div>
+      </div>
 
       <button className="btn solid" type="submit" disabled={pending} style={{ justifySelf: "start" }}>
         {pending ? "LOGGING…" : "LOG ENTRY"}

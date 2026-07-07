@@ -23,6 +23,11 @@
 -- Orders are NOT linked by a foreign key — /account matches orders to
 -- a signed-in customer by email at read time (see lib/account-db.ts),
 -- so guest checkout needs no changes at all.
+--
+-- MIGRATION (2026-07-07, memory capsules): new table, same safe
+-- re-run via `wrangler d1 execute noxelis-orders --remote --file
+-- schema.sql`. Also requires deploying workers/capsule-cron (see its
+-- own README note) — that Worker is what actually delivers capsules.
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -131,3 +136,21 @@ CREATE TABLE IF NOT EXISTS wear_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_wear_logs_product ON wear_logs (product_id);
 CREATE INDEX IF NOT EXISTS idx_wear_logs_customer ON wear_logs (customer_id);
+
+-- Memory capsules — sealed when logging a wear entry with a future
+-- "seal until" date; delivered by workers/capsule-cron on a daily
+-- cron, which flips delivered to 1 once the email goes out. Also
+-- readable any time from /account ("PLAYBACK") — pending or not.
+CREATE TABLE IF NOT EXISTS memory_capsules (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  customer_email TEXT NOT NULL, -- denormalized: capsule-cron never touches `customers`
+  product_id TEXT NOT NULL,
+  note TEXT NOT NULL,
+  worn_at TEXT NOT NULL,
+  deliver_at TEXT NOT NULL,     -- date, e.g. 2027-07-07
+  delivered INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_memory_capsules_due ON memory_capsules (delivered, deliver_at);
+CREATE INDEX IF NOT EXISTS idx_memory_capsules_customer ON memory_capsules (customer_id);

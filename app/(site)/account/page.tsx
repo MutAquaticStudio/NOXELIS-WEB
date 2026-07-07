@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSessionCustomer } from "@/lib/auth";
 import { getOrdersByEmail, resolveOrderLines } from "@/lib/orders-db";
 import { getWearLogsForCustomer } from "@/lib/wear-log-db";
+import { getCapsulesForCustomer } from "@/lib/memory-capsule-db";
 import { money } from "@/lib/products";
 import { WearLogForm } from "@/components/account/WearLogForm";
 
@@ -12,6 +13,7 @@ export default async function AccountPage() {
 
   const orders = await getOrdersByEmail(customer.email);
   const wearLogs = await getWearLogsForCustomer(customer.id);
+  const capsules = await getCapsulesForCustomer(customer.id);
 
   const ownedById = new Map<string, { id: string; code: string; name: string }>();
   for (const order of orders) {
@@ -103,6 +105,30 @@ export default async function AccountPage() {
               EXPLORE COLLECTION
             </Link>
           </p>
+        )}
+
+        {capsules.length > 0 && (
+          <>
+            <div className="d-section-head">
+              <h3>MEMORY CAPSULES</h3>
+              <span className="sec-sub mono" style={{ marginLeft: "auto" }}>
+                PLAYBACK
+              </span>
+            </div>
+            <ul className="changelog-list">
+              {capsules.map((c) => (
+                <li key={c.id}>
+                  <div className="changelog-head mono">
+                    <span className="changelog-version">{c.productId.toUpperCase()}</span>
+                    <span className="changelog-date">
+                      {c.delivered ? `DELIVERED ${c.deliverAt}` : `SEALED UNTIL ${c.deliverAt}`}
+                    </span>
+                  </div>
+                  <p>{c.delivered ? c.note : "— SEALED — this comes back to you on the date above —"}</p>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </section>

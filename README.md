@@ -163,6 +163,28 @@ their link. The `from` address in `lib/email.ts`
 (`account@noxelis.co`) needs that domain verified in the Resend
 dashboard.
 
+### Memory capsules — new table + a Worker to deploy
+
+Logging a wear entry can "seal" a capsule (note + date) that's mailed
+back on a future date the customer picks — delivery is a separate
+Worker, `workers/capsule-cron`, since the main site's OpenNext build
+output isn't a safe place to hang a `scheduled()` handler (it's
+regenerated on every deploy). One-time setup:
+
+```bash
+wrangler d1 execute noxelis-orders --remote --file workers/orders-api/schema.sql   # adds memory_capsules
+cd workers/capsule-cron
+wrangler secret put RESEND_API_KEY   # same key as the main site, or a separate one
+wrangler deploy
+```
+
+Runs daily at 09:00 UTC (`triggers.crons` in
+`workers/capsule-cron/wrangler.jsonc`) and delivers anything with
+`deliver_at` on or before today. Without `RESEND_API_KEY` set it logs
+what it would have sent instead of sending it — same dev fallback as
+the sign-in email. Test a run manually anytime:
+`curl -X POST https://noxelis-capsule-cron.<subdomain>.workers.dev/run`.
+
 ## RUNBOOK — one page
 
 **Update products, including the skin evolution timeline**
