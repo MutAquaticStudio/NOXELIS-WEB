@@ -91,7 +91,23 @@ Payment instructions shown on the confirmation screen live in
 1. Zero Trust → Settings → Authentication → Login methods → Add → **One-time PIN**.
 2. Zero Trust → Access → Applications → Add → **Self-hosted** — domain `noxelis.co`, path `/admin*`.
 3. Add a policy: Allow → Include → Emails → the admin's email.
-4. Save. Cloudflare now blocks unauthenticated requests to `/admin*` at the edge, before they reach the Worker — no app code involved.
+4. Save. Cloudflare now blocks unauthenticated requests to `/admin*` at the edge, before they reach the Worker.
+5. **Cover the raw Worker URL too.** Add `noxelis-web.<subdomain>.workers.dev/admin*` as a second destination on the same Access application — otherwise `/admin` (incl. the PII CSV export) is reachable on the unprotected `*.workers.dev` URL.
+
+**App-level defence-in-depth (recommended).** The app also verifies the
+Access JWT itself (`lib/admin-access.ts`) at the admin layout, every
+admin server action, and the CSV export route — so a request that
+reaches the Worker without passing Access is still rejected. It stays
+inert until you set two non-secret vars on the `noxelis-web` Worker
+(`wrangler.jsonc` → `vars`):
+
+```
+CF_ACCESS_TEAM_DOMAIN = "<team>.cloudflareaccess.com"
+CF_ACCESS_AUD         = "<Access application AUD tag>"   # Access app → Overview → Application Audience (AUD) Tag
+```
+
+Until both are set, `/admin` relies on edge Access only (fail-open, so
+nothing breaks before configuration).
 
 ### Product photos — one-time setup (R2 + column migration)
 
