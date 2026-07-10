@@ -488,6 +488,15 @@ footer{position:relative;z-index:10;border-top:1px solid var(--line-soft);
 .changelog-date{font-size:9px;letter-spacing:.2em;color:var(--dim)}
 .changelog-list p{color:var(--muted);font-size:13px;letter-spacing:.03em;line-height:1.6;max-width:70ch}
 
+/* ── Archive / journal article ────────────────────────────────── */
+.article-head{margin-top:clamp(40px,6vw,80px);max-width:74ch}
+.article-title{font:300 clamp(30px,4.5vw,52px) var(--font-display);letter-spacing:.16em;line-height:1.1}
+.article-dek{margin-top:18px;color:var(--muted);font-size:15px;letter-spacing:.04em;line-height:1.6}
+.article-body{margin-top:clamp(30px,5vw,60px);max-width:66ch;display:grid;gap:20px}
+.article-body p{color:var(--silver);font-size:15px;letter-spacing:.02em;line-height:1.85}
+.article-body em{color:var(--text);font-style:italic}
+.article-body strong{color:var(--text);font-weight:400}
+
 .variance-block{margin-top:26px;padding-top:20px;border-top:1px dashed var(--line-soft);
   display:grid;gap:10px}
 .variance-label{font-size:8.5px;letter-spacing:.24em;color:var(--dim)}

@@ -36,6 +36,10 @@
 --   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_message TEXT"
 --   wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE orders ADD COLUMN gift_unlock_token TEXT"
 -- (run against --local too for both orders-api/ and the project root)
+--
+-- MIGRATION (2026-07-07, archive/journal): new table, safe to apply
+-- with the CREATE TABLE IF NOT EXISTS below via:
+--   wrangler d1 execute noxelis-orders --remote --file schema.sql
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -167,3 +171,20 @@ CREATE TABLE IF NOT EXISTS memory_capsules (
 );
 CREATE INDEX IF NOT EXISTS idx_memory_capsules_due ON memory_capsules (delivered, deliver_at);
 CREATE INDEX IF NOT EXISTS idx_memory_capsules_customer ON memory_capsules (customer_id);
+
+-- Archive / lab journal — admin-authored posts (lib/journal-db.ts),
+-- managed at /admin/journal, read at /archive. `body` is trusted
+-- admin content: paragraphs separated by blank lines, inline <em>/
+-- <strong> allowed (same dangerouslySetInnerHTML convention as
+-- products.story). Drafts (published=0) never appear publicly.
+CREATE TABLE IF NOT EXISTS journal_entries (
+  id TEXT PRIMARY KEY,               -- slug, immutable after create — the /archive/[id] URL
+  title TEXT NOT NULL,
+  dek TEXT,                          -- optional standfirst / subtitle
+  body TEXT NOT NULL,
+  date TEXT NOT NULL,                -- display date, e.g. 2026-07
+  published INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_journal_published ON journal_entries (published, created_at DESC);

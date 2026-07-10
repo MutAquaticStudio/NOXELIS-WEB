@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/collection", label: "COLLECTION" },
   { href: "/formula", label: "FORMULA" },
   { href: "/calibration", label: "CALIBRATION" },
+  { href: "/archive", label: "ARCHIVE" },
   { href: "/about", label: "ABOUT" },
   { href: "/account", label: "ACCOUNT" },
 ];

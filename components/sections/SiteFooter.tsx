@@ -19,6 +19,7 @@ export async function SiteFooter() {
           <Link href="/collection">COLLECTION</Link>
           <Link href="/formula">FORMULA</Link>
           <Link href="/calibration">CALIBRATION</Link>
+          <Link href="/archive">ARCHIVE</Link>
           <Link href="/about">ABOUT</Link>
         </div>
         <div className="footer-col">
