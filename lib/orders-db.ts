@@ -129,6 +129,17 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
   return row ? rowToOrder(row) : undefined;
 }
 
+/* Product ids appearing in any order on this email — the set a
+   customer is allowed to log wear observations for. Guards the public
+   variance readout against fabricated data from accounts that never
+   bought the specimen (see app/(site)/account/_actions.ts). */
+export async function getOwnedProductIds(email: string): Promise<Set<string>> {
+  const orders = await getOrdersByEmail(email);
+  const ids = new Set<string>();
+  for (const o of orders) for (const l of o.lines) ids.add(l.id);
+  return ids;
+}
+
 export type GiftTransmission = {
   senderName: string;
   message: string;

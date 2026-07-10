@@ -11,6 +11,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 const SESSION_COOKIE = "noxelis_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const MAGIC_LINK_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const MAGIC_LINK_MAX_PER_WINDOW = 3; // per email per 15-minute window
 
 export type Customer = { id: string; email: string; name: string | null };
 
@@ -20,6 +21,20 @@ function db() {
 
 function newToken(): string {
   return crypto.randomUUID().replace(/-/g, "");
+}
+
+/* Throttles magic-link requests per email so the endpoint can't be
+   used to bomb an inbox or bloat the tokens table. The caller should
+   still report "sent" either way so it doesn't leak whether an address
+   is being throttled. */
+export async function isMagicLinkRateLimited(email: string): Promise<boolean> {
+  const row = await db()
+    .prepare(
+      "SELECT COUNT(*) AS n FROM magic_links WHERE email = ? AND created_at > datetime('now', '-15 minutes')"
+    )
+    .bind(email.toLowerCase())
+    .first<{ n: number }>();
+  return (row?.n ?? 0) >= MAGIC_LINK_MAX_PER_WINDOW;
 }
 
 export async function createMagicLink(email: string): Promise<string> {

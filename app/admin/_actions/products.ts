@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { hasAdminAccess } from "@/lib/admin-access";
 import {
   createProduct,
   updateProduct,
@@ -135,7 +136,10 @@ function validateInput(p: ProductInput): string | null {
 
 export type FormState = { error?: string };
 
+const FORBIDDEN: FormState = { error: "FORBIDDEN — NØXELIS ACCESS REQUIRED" };
+
 export async function createProductAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (!(await hasAdminAccess())) return FORBIDDEN;
   const id = String(formData.get("id") ?? "").trim();
   if (!/^[a-z0-9-]+$/.test(id)) return { error: "ID MUST BE LOWERCASE LETTERS/NUMBERS/HYPHENS" };
 
@@ -157,6 +161,7 @@ export async function updateProductAction(
   _prev: FormState,
   formData: FormData
 ): Promise<FormState> {
+  if (!(await hasAdminAccess())) return FORBIDDEN;
   const input = parseForm(formData);
   const err = validateInput(input);
   if (err) return { error: err };
@@ -170,5 +175,6 @@ export async function updateProductAction(
 }
 
 export async function toggleActiveAction(id: string, active: boolean) {
+  if (!(await hasAdminAccess())) return;
   await setActive(id, active);
 }

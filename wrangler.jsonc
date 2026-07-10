@@ -20,5 +20,12 @@
       "binding": "MEDIA",
       "bucket_name": "noxelis-media"
     }
-  ]
+  ],
+  "vars": {
+    // Defence-in-depth for /admin (middleware.ts) — set both to have the
+    // Worker independently verify the Cloudflare Access JWT. Neither is
+    // secret. Until set, /admin relies on edge Access only.
+    //   CF_ACCESS_TEAM_DOMAIN: "<team>.cloudflareaccess.com"
+    //   CF_ACCESS_AUD: "<Access application AUD tag from the dashboard>"
+  }
 }

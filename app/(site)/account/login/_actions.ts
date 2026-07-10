@@ -1,6 +1,6 @@
 "use server";
 
-import { createMagicLink } from "@/lib/auth";
+import { createMagicLink, isMagicLinkRateLimited } from "@/lib/auth";
 import { sendMagicLinkEmail } from "@/lib/email";
 import { headers } from "next/headers";
 
@@ -12,6 +12,10 @@ export async function requestMagicLinkAction(
 ): Promise<LoginFormState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "VALID EMAIL REQUIRED" };
+
+  // Throttle silently — always report "sent" so we never disclose
+  // whether this address is being rate-limited (or exists at all).
+  if (await isMagicLinkRateLimited(email)) return { sent: true };
 
   const token = await createMagicLink(email);
   const h = await headers();

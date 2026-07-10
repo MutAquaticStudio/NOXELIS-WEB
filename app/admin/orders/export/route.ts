@@ -1,7 +1,10 @@
 import { getOrders, ORDER_STATUSES, type OrderStatus } from "@/lib/orders-db";
+import { hasAdminAccess } from "@/lib/admin-access";
 
 /* CSV export mirrors whatever filter is active on /admin/orders — same
-   status/q query params, so "export what I'm looking at" just works. */
+   status/q query params, so "export what I'm looking at" just works.
+   Route handlers skip the admin layout, so the Access check is repeated
+   here — this endpoint dumps customer PII. */
 
 function csvCell(v: string | number): string {
   const s = String(v);
@@ -9,6 +12,9 @@ function csvCell(v: string | number): string {
 }
 
 export async function GET(req: Request) {
+  if (!(await hasAdminAccess())) {
+    return new Response("FORBIDDEN — NØXELIS ACCESS REQUIRED", { status: 403 });
+  }
   const url = new URL(req.url);
   const statusParam = url.searchParams.get("status") ?? undefined;
   const status = ORDER_STATUSES.includes(statusParam as OrderStatus) ? (statusParam as OrderStatus) : undefined;

@@ -67,16 +67,30 @@ async function deliverDueCapsules(env: Env): Promise<{ delivered: number; failed
   return { delivered, failed };
 }
 
+/* Housekeeping: expired magic links and sessions are validated by
+   expiry at read time (lib/auth.ts) but never deleted there, so they
+   accumulate. Purge them on the same daily tick as capsule delivery. */
+async function purgeExpiredAuth(env: Env): Promise<void> {
+  await env.DB.prepare("DELETE FROM magic_links WHERE expires_at < datetime('now')").run();
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at < datetime('now')").run();
+}
+
+async function runDaily(env: Env): Promise<{ delivered: number; failed: number }> {
+  const result = await deliverDueCapsules(env);
+  await purgeExpiredAuth(env);
+  return result;
+}
+
 export default {
-  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(deliverDueCapsules(env));
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(runDaily(env));
   },
 
   // Not customer-facing; only used to trigger a manual run for
   // testing (`curl -X POST .../run`), same logic as the cron path.
   async fetch(req: Request, env: Env): Promise<Response> {
     if (new URL(req.url).pathname === "/run" && req.method === "POST") {
-      const result = await deliverDueCapsules(env);
+      const result = await runDaily(env);
       return Response.json(result);
     }
     return new Response("NOT FOUND", { status: 404 });
