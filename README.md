@@ -151,6 +151,21 @@ when non-empty). Run once against the real account:
 wrangler d1 execute noxelis-orders --remote --command "ALTER TABLE products ADD COLUMN changelog_json TEXT NOT NULL DEFAULT '[]'"
 ```
 
+### Archive / lab journal — one-time table migration
+
+Admin-authored posts live in a new `journal_entries` table, managed at
+`/admin/journal`, read at `/archive`. Run once (safe to re-run — every
+statement is `IF NOT EXISTS`):
+
+```bash
+wrangler d1 execute noxelis-orders --remote --file workers/orders-api/schema.sql
+```
+
+The archive ships empty; write the first entries in `/admin/journal`
+(create as a draft, then Publish). `body` is trusted admin content —
+paragraphs are separated by a blank line, and inline `<em>` / `<strong>`
+are allowed.
+
 ### Customer accounts — one-time table migration + email setup
 
 `/account` adds passwordless customer sign-in (magic link, no
