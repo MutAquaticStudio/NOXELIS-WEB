@@ -22,6 +22,10 @@ export type Order = {
   note: string | null;
   lines: OrderLine[];
   subtotalUsd: number;
+  isGift: boolean;
+  giftRecipientEmail: string | null;
+  giftMessage: string | null;
+  giftUnlockToken: string | null;
 };
 
 type OrderRow = {
@@ -36,6 +40,10 @@ type OrderRow = {
   note: string | null;
   lines_json: string;
   subtotal_usd: number;
+  is_gift: number;
+  gift_recipient_email: string | null;
+  gift_message: string | null;
+  gift_unlock_token: string | null;
 };
 
 function rowToOrder(row: OrderRow): Order {
@@ -51,6 +59,10 @@ function rowToOrder(row: OrderRow): Order {
     note: row.note,
     lines: JSON.parse(row.lines_json),
     subtotalUsd: row.subtotal_usd,
+    isGift: !!row.is_gift,
+    giftRecipientEmail: row.gift_recipient_email,
+    giftMessage: row.gift_message,
+    giftUnlockToken: row.gift_unlock_token,
   };
 }
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOrderById, resolveOrderLines, ORDER_STATUSES } from "@/lib/orders-db";
 import { money } from "@/lib/products";
@@ -60,6 +61,32 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           </div>
         )}
       </fieldset>
+
+      {order.isGift && (
+        <fieldset className="admin-fieldset">
+          <span className="legend">TRANSMISSION GIFT — recipient notified separately, not the buyer above</span>
+          <div className="admin-field">
+            <label>RECIPIENT EMAIL</label>
+            <div className="admin-readonly">{order.giftRecipientEmail}</div>
+          </div>
+          <div className="admin-field">
+            <label>MESSAGE — SEALED FOR THE RECIPIENT, NOT PRINTED ON THE ORDER</label>
+            <div className="admin-readonly" style={{ whiteSpace: "pre-wrap" }}>
+              {order.giftMessage}
+            </div>
+          </div>
+          {order.giftUnlockToken && (
+            <div className="admin-field">
+              <label>UNLOCK LINK — resend this if the recipient says they never got it</label>
+              <div className="admin-readonly mono">
+                <Link href={`/unlock/${order.giftUnlockToken}`} target="_blank">
+                  /unlock/{order.giftUnlockToken}
+                </Link>
+              </div>
+            </div>
+          )}
+        </fieldset>
+      )}
 
       <fieldset className="admin-fieldset">
         <span className="legend">LINES — {order.paymentMethod === "BANK_TRANSFER" ? "BANK TRANSFER" : "COD"}</span>

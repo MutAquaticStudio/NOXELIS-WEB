@@ -65,3 +65,34 @@ export async function getCapsulesForCustomer(customerId: string): Promise<Memory
     .all<CapsuleRow>();
   return results.map(rowToCapsule);
 }
+
+/* ── Admin ────────────────────────────────────────────────────── */
+
+export type CapsuleStats = {
+  total: number;
+  delivered: number;
+  pending: number;
+  overdue: number;
+};
+
+/* Counts only — note content stays sealed even from the admin, same
+   promise made to the customer at seal time. `overdue` is the signal
+   that workers/capsule-cron has stopped running (see its README). */
+export async function getCapsuleStats(): Promise<CapsuleStats> {
+  const row = await db()
+    .prepare(
+      `SELECT
+         COUNT(*) AS total,
+         COALESCE(SUM(CASE WHEN delivered = 1 THEN 1 ELSE 0 END), 0) AS delivered,
+         COALESCE(SUM(CASE WHEN delivered = 0 AND date(deliver_at) >= date('now') THEN 1 ELSE 0 END), 0) AS pending,
+         COALESCE(SUM(CASE WHEN delivered = 0 AND date(deliver_at) < date('now') THEN 1 ELSE 0 END), 0) AS overdue
+       FROM memory_capsules`
+    )
+    .first<{ total: number; delivered: number; pending: number; overdue: number }>();
+  return {
+    total: row?.total ?? 0,
+    delivered: row?.delivered ?? 0,
+    pending: row?.pending ?? 0,
+    overdue: row?.overdue ?? 0,
+  };
+}

@@ -33,6 +33,8 @@ export async function GET(req: Request) {
     "shipping_address",
     "note",
     "subtotal_usd",
+    "is_gift",
+    "gift_recipient_email",
   ];
   const rows = orders.map((o) =>
     [
@@ -46,6 +48,8 @@ export async function GET(req: Request) {
       o.shippingAddress,
       o.note ?? "",
       o.subtotalUsd,
+      o.isGift ? "yes" : "no",
+      o.giftRecipientEmail ?? "",
     ]
       .map(csvCell)
       .join(",")

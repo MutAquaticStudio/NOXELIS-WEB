@@ -107,3 +107,41 @@ export async function getWearLogAggregate(productId: string): Promise<WearLogAgg
 
   return { count: results.length, longevity: stats(longevity), projection: stats(projection) };
 }
+
+/* ── Admin ────────────────────────────────────────────────────── */
+
+export type WearLogAdminEntry = WearLogEntry & {
+  productCode: string;
+  productName: string;
+  customerEmail: string | null;
+};
+
+/* Joined view for /admin/telemetry moderation — customer email is
+   included (unlike the public aggregate) so a spam/bad-faith pattern
+   from one account is visible before it skews the public variance stat. */
+export async function getAllWearLogsForAdmin(): Promise<WearLogAdminEntry[]> {
+  const { results } = await db()
+    .prepare(
+      `SELECT w.*, p.code AS product_code, p.name AS product_name, c.email AS customer_email
+       FROM wear_logs w
+       LEFT JOIN products p ON p.id = w.product_id
+       LEFT JOIN customers c ON c.id = w.customer_id
+       ORDER BY w.created_at DESC`
+    )
+    .all<WearLogRow & { product_code: string | null; product_name: string | null; customer_email: string | null }>();
+  return results.map((row) => ({
+    ...rowToEntry(row),
+    productCode: row.product_code ?? row.product_id,
+    productName: row.product_name ?? "— UNKNOWN —",
+    customerEmail: row.customer_email,
+  }));
+}
+
+/* Returns the affected product_id (for revalidating its public dossier)
+   or undefined if the entry was already gone. */
+export async function deleteWearLogEntry(id: string): Promise<string | undefined> {
+  const row = await db().prepare("SELECT product_id FROM wear_logs WHERE id = ?").bind(id).first<{ product_id: string }>();
+  if (!row) return undefined;
+  await db().prepare("DELETE FROM wear_logs WHERE id = ?").bind(id).run();
+  return row.product_id;
+}

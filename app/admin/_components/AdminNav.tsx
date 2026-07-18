@@ -8,7 +8,8 @@ export function AdminNav() {
   const isOrders = pathname.startsWith("/admin/orders");
   const isBespoke = pathname.startsWith("/admin/bespoke");
   const isJournal = pathname.startsWith("/admin/journal");
-  const isProducts = !isOrders && !isBespoke && !isJournal;
+  const isTelemetry = pathname.startsWith("/admin/telemetry");
+  const isProducts = !isOrders && !isBespoke && !isJournal && !isTelemetry;
 
   return (
     <nav className="admin-nav">
@@ -23,6 +24,9 @@ export function AdminNav() {
       </Link>
       <Link href="/admin/journal" className={isJournal ? "on" : ""}>
         JOURNAL
+      </Link>
+      <Link href="/admin/telemetry" className={isTelemetry ? "on" : ""}>
+        TELEMETRY
       </Link>
       <Link href="/">← BACK TO SITE</Link>
     </nav>

@@ -132,13 +132,6 @@ export async function setActive(id: string, active: boolean) {
     .run();
 }
 
-export async function reorderProducts(ids: string[]) {
-  const stmts = ids.map((id, i) =>
-    db().prepare("UPDATE products SET sort_order = ? WHERE id = ?").bind(i, id)
-  );
-  await db().batch(stmts);
-}
-
 /* getAllProducts() filters active=1 for the storefront; admin needs
    every row including hidden ones. */
 export async function getAllProductsForAdmin(): Promise<(Product & { active: boolean; sortOrder: number })[]> {

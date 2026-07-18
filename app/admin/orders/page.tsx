@@ -83,6 +83,7 @@ export default async function AdminOrdersPage({
               <th>PAYMENT</th>
               <th>STATUS</th>
               <th></th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -96,6 +97,7 @@ export default async function AdminOrdersPage({
                 <td>
                   <span className={o.status === "PENDING" ? "admin-badge" : "admin-badge on"}>{o.status}</span>
                 </td>
+                <td>{o.isGift && <span className="admin-badge on">GIFT</span>}</td>
                 <td className="admin-row-actions">
                   <Link href={`/admin/orders/${o.id}`}>VIEW</Link>
                 </td>

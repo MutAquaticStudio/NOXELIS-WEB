@@ -39,6 +39,9 @@ export default async function AdminJournalPage() {
                 </td>
                 <td className="admin-row-actions">
                   <Link href={`/admin/journal/${e.id}/edit`}>EDIT</Link>
+                  <Link href={`/archive/${e.id}?preview=1`} target="_blank">
+                    PREVIEW
+                  </Link>
                   <form action={togglePublishedAction.bind(null, e.id, !e.published)}>
                     <button type="submit" className="admin-link-btn">
                       {e.published ? "UNPUBLISH" : "PUBLISH"}
