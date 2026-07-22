@@ -31,6 +31,7 @@ export async function SiteFooter() {
         <div className="footer-col">
           <h6>TRANSMISSION</h6>
           <a href="mailto:lab@noxelis.parfums">LAB@NOXELIS.PARFUMS</a>
+          <Link href="/bespoke">BESPOKE REQUEST</Link>
           <span>@NOXELIS.PARFUMS</span>
           <span>TRADE &amp; PRESS — DOSSIER ON REQUEST</span>
         </div>
