@@ -125,10 +125,16 @@ textarea::placeholder {
    3  .tech-frame    global technical overlay (rulers, + marks)
    10 main content
    60 nav · 80+ drawer · 100 boot                                   */
-.fx-vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
-  background:radial-gradient(ellipse 120% 90% at 50% 45%, transparent 52%, rgba(0,0,0,.55) 100%)}
-.fx-grain{position:fixed;inset:-70px;z-index:2;pointer-events:none;opacity:.5;
-  animation:grainShift 1.1s steps(2) infinite}
+.fx-vignette{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;
+  background:radial-gradient(ellipse 66% 82% at 77% 40%,rgba(255,255,255,.045),transparent 70%),
+    radial-gradient(ellipse 52% 70% at 20% 76%,rgba(255,255,255,.026),transparent 72%),
+    radial-gradient(ellipse 120% 90% at 50% 45%,transparent 52%,rgba(0,0,0,.62) 100%)}
+.fx-vignette::after{content:'';position:absolute;inset:-8%;
+  background:radial-gradient(ellipse 44% 62% at 77% 39%,rgba(255,255,255,.035),transparent 70%);
+  opacity:.7;animation:atmosphereDrift 20s ease-in-out infinite alternate}
+@keyframes atmosphereDrift{from{transform:translate3d(-1.2%,-.8%,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.045)}}
+.fx-grain{position:fixed;inset:-70px;z-index:2;pointer-events:none;opacity:.34;
+  animation:grainShift 3.2s steps(2) infinite}
 @keyframes grainShift{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(-22px,14px,0)}100%{transform:translate3d(12px,-18px,0)}}
 .fx-scanline{position:fixed;left:0;right:0;top:-2%;height:1px;z-index:2;pointer-events:none;opacity:.55;
   background:linear-gradient(90deg,transparent 4%,rgba(255,255,255,.10) 50%,transparent 96%);
