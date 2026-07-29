@@ -8,6 +8,16 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "routes": [
+    {
+      "pattern": "noxelis.co/*",
+      "zone_name": "noxelis.co"
+    },
+    {
+      "pattern": "www.noxelis.co/*",
+      "zone_name": "noxelis.co"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

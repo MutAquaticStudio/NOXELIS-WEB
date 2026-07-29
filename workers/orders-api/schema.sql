@@ -36,8 +36,34 @@ CREATE TABLE IF NOT EXISTS products (
   molecules_json TEXT NOT NULL,      -- string[]
   story TEXT NOT NULL,               -- may contain inline <em> markup (dangerouslySetInnerHTML)
   sort_order INTEGER NOT NULL DEFAULT 0,
-  active INTEGER NOT NULL DEFAULT 1, -- 0 = soft-deleted: hidden from storefront, kept for historical orders
+  active INTEGER NOT NULL DEFAULT 1, -- compatibility flag; live rows keep this at 1
+  catalog_status TEXT NOT NULL DEFAULT 'LIVE'
+    CHECK (catalog_status IN ('LIVE', 'HIDDEN', 'ARCHIVED')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_products_sort ON products (sort_order);
+CREATE INDEX IF NOT EXISTS idx_products_catalog_status_sort ON products (catalog_status, sort_order);
+
+-- Private admin queue for made-to-order enquiries. It is deliberately not
+-- exposed on the storefront: access is controlled by the /admin edge policy.
+CREATE TABLE IF NOT EXISTS bespoke_requests (
+  id TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  status TEXT NOT NULL DEFAULT 'NEW'
+    CHECK (status IN ('NEW', 'CONSULTING', 'QUOTED', 'CONFIRMED', 'CLOSED')),
+  client_name TEXT NOT NULL,
+  client_email TEXT NOT NULL,
+  client_phone TEXT,
+  brief TEXT NOT NULL,
+  budget_usd INTEGER,
+  target_date TEXT,
+  internal_notes TEXT,
+  public_submission_key TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_bespoke_requests_status_created
+  ON bespoke_requests (status, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bespoke_requests_public_submission_key
+  ON bespoke_requests (public_submission_key)
+  WHERE public_submission_key IS NOT NULL;

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { Product } from "@/lib/products";
+import type { CatalogStatus } from "@/lib/products-db";
 import type { FormState } from "../_actions/products";
 
 type EvoPhase = Product["evolution"][number];
@@ -15,7 +16,7 @@ export function ProductForm({
 }: {
   mode: "create" | "edit";
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
-  initial?: Product & { active?: boolean; sortOrder?: number };
+  initial?: Product & { catalogStatus?: CatalogStatus; sortOrder?: number };
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [evolution, setEvolution] = useState<EvoPhase[]>(
@@ -33,7 +34,8 @@ export function ProductForm({
         return { ...p, mix };
       })
     );
-  const addPhase = () => setEvolution((prev) => [...prev, { ...EMPTY_PHASE }]);
+  const addPhase = () =>
+    setEvolution((prev) => (prev.length < 12 ? [...prev, { ...EMPTY_PHASE }] : prev));
   const removePhase = (i: number) => setEvolution((prev) => prev.filter((_, idx) => idx !== i));
 
   return (
@@ -87,7 +89,7 @@ export function ProductForm({
         <div className="admin-grid">
           <div className="admin-field">
             <label>PRICE (WHOLE USD)</label>
-            <input name="price" type="number" min={0} step={1} defaultValue={initial?.price} required />
+            <input name="price" type="number" min={1} step={1} defaultValue={initial?.price} required />
           </div>
           <div className="admin-field">
             <label>CONCENTRATION</label>
@@ -245,17 +247,25 @@ export function ProductForm({
             )}
           </div>
         ))}
-        <button type="button" className="admin-add" onClick={addPhase}>
+        <button type="button" className="admin-add" onClick={addPhase} disabled={evolution.length >= 12}>
           + ADD PHASE
         </button>
       </fieldset>
 
       <fieldset className="admin-fieldset">
-        <span className="legend">DISPLAY</span>
+        <span className="legend">CATALOG LIFECYCLE</span>
         <div className="admin-grid">
           <div className="admin-field">
             <label>SORT ORDER</label>
-            <input name="sort_order" type="number" defaultValue={initial?.sortOrder ?? 0} />
+            <input name="sort_order" type="number" min={0} step={1} defaultValue={initial?.sortOrder ?? 0} required />
+          </div>
+          <div className="admin-field">
+            <label>CATALOG STATUS</label>
+            <select name="catalog_status" defaultValue={initial?.catalogStatus ?? "LIVE"}>
+              <option value="LIVE">LIVE — AVAILABLE ON STOREFRONT</option>
+              <option value="HIDDEN">HIDDEN — NOT SHOWN ON STOREFRONT</option>
+              <option value="ARCHIVED">ARCHIVED — NO LONGER FOR SALE</option>
+            </select>
           </div>
         </div>
       </fieldset>

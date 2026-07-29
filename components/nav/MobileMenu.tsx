@@ -6,6 +6,8 @@ const ITEMS = [
   { href: "/system", idx: "01", label: "SYSTEM" },
   { href: "/collection", idx: "02", label: "COLLECTION" },
   { href: "/formula", idx: "03", label: "FORMULA" },
+  { href: "/archive", idx: "04", label: "ARCHIVE" },
+  { href: "/bespoke", idx: "06", label: "BESPOKE" },
   { href: "/about", idx: "05", label: "ABOUT" },
 ];
 

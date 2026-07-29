@@ -9,6 +9,8 @@ const LINKS = [
   { href: "/system", label: "SYSTEM" },
   { href: "/collection", label: "COLLECTION" },
   { href: "/formula", label: "FORMULA" },
+  { href: "/archive", label: "ARCHIVE" },
+  { href: "/bespoke", label: "BESPOKE" },
   { href: "/about", label: "ABOUT" },
 ];
 
@@ -25,12 +27,17 @@ export function Nav({
   const openCart = useCartUI((s) => s.openCart);
   const [pulse, setPulse] = useState(false);
   const prevCount = useRef(count);
+  const scrollSentinel = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(scrollY > 40);
-    onScroll();
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => removeEventListener("scroll", onScroll);
+    const sentinel = scrollSentinel.current;
+    if (!sentinel) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setScrolled(!entry.isIntersecting),
+      { threshold: 0 }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
   }, []);
 
   /* pulse the counter when something is added (count increases) */
@@ -45,7 +52,9 @@ export function Nav({
   }, [count]);
 
   return (
-    <header className={scrolled ? "nav scrolled" : "nav"} id="nav">
+    <>
+      <span className="nav-sentinel" ref={scrollSentinel} aria-hidden="true" />
+      <header className={scrolled ? "nav scrolled" : "nav"} id="nav">
       <Link className="nav-brand" href="/">
         NØXELIS<em>OS v2.6</em>
       </Link>
@@ -77,6 +86,7 @@ export function Nav({
           <i></i>
         </button>
       </nav>
-    </header>
+      </header>
+    </>
   );
 }
