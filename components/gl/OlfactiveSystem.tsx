@@ -3,30 +3,73 @@
 /* The living instrument — port of the prototype's
    OlfactiveSystemBackground(). Atmosphere only: content never
    renders in WebGL. Constants mirror the prototype 1:1.
-   Perf rules: dpr clamp (mobile 1.5 / desktop 2), reduced particle
-   count on mobile, single static frame under prefers-reduced-motion
-   (frameloop="demand"), rAF stops automatically while the tab is
-   hidden. */
+   Perf rules: device-aware DPR and particle tiers, a single static
+   frame under prefers-reduced-motion (frameloop="demand"), and no
+   continuous frame loop while the tab is hidden. */
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import Galaxy from "./Galaxy";
 
 type Fade = { mat: THREE.Material & { opacity: number }; base: number; amp: number; sp: number; ph: number };
 type Spin = { obj: THREE.Object3D; sp: number };
-type DustLayer = { points: THREE.Points; mat: THREE.ShaderMaterial };
-type Halo = { sprite: THREE.Sprite; mat: THREE.SpriteMaterial };
+type VisualQuality = "high" | "balanced" | "low";
+
+type VisualEnvironment = {
+  isMobile: boolean;
+  reduced: boolean;
+  visible: boolean;
+  dpr: number;
+  quality: VisualQuality;
+};
 
 type Instrument = {
-  dust: DustLayer[];
-  halos: Halo[];
   orbit: THREE.Group;
   gauge: THREE.Group;
   fades: Fade[];
   spins: Spin[];
   dotTex: THREE.CanvasTexture;
-  haloTex: THREE.CanvasTexture;
 };
+
+const GALAXY_FOCAL = [0.58, 0.46] as const;
+const GALAXY_ROTATION = [0.98, 0.1] as const;
+const GALAXY_PROFILES = {
+  high: {
+    density: 0.9,
+    glowIntensity: 0.24,
+    starSpeed: 0.3,
+    speed: 0.55,
+    twinkleIntensity: 0.2,
+    rotationSpeed: 0.018,
+  },
+  balanced: {
+    density: 0.72,
+    glowIntensity: 0.18,
+    starSpeed: 0.22,
+    speed: 0.38,
+    twinkleIntensity: 0.12,
+    rotationSpeed: 0.012,
+  },
+  low: {
+    density: 0.5,
+    glowIntensity: 0.12,
+    starSpeed: 0,
+    speed: 0,
+    twinkleIntensity: 0,
+    rotationSpeed: 0,
+  },
+} satisfies Record<
+  VisualQuality,
+  {
+    density: number;
+    glowIntensity: number;
+    starSpeed: number;
+    speed: number;
+    twinkleIntensity: number;
+    rotationSpeed: number;
+  }
+>;
 
 const circleGeo = (r: number, n = 128) =>
   new THREE.BufferGeometry().setFromPoints(
@@ -50,119 +93,12 @@ function makeDotTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-function makeHaloTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const x = c.getContext("2d")!;
-  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
-  g.addColorStop(0, "rgba(255,255,255,.2)");
-  g.addColorStop(0.18, "rgba(255,255,255,.075)");
-  g.addColorStop(0.5, "rgba(255,255,255,.018)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = g;
-  x.fillRect(0, 0, 256, 256);
-  return new THREE.CanvasTexture(c);
-}
-
-const DUST_VERT = `
-  attribute float aSeed; varying float vA;
-  uniform float uTime; uniform float uSize; uniform float uDrift;
-  void main(){
-    vec3 p = position;
-    float t = uTime * .05;
-    p.x += sin(t + aSeed * 6.2831) * 4.0 * uDrift * sin(aSeed * 3.7 + 1.0);
-    p.y += cos(t * .8 + aSeed * 9.0) * 3.0 * uDrift;
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    float tw = .55 + .45 * sin(uTime * (.4 + aSeed) + aSeed * 20.0);
-    vA = tw;
-    gl_PointSize = uSize * tw * (160.0 / -mv.z);
-    gl_Position = projectionMatrix * mv;
-  }`;
-
-const DUST_FRAG = `
-  varying float vA; uniform float uOp;
-  void main(){
-    float d = length(gl_PointCoord - .5);
-    float a = smoothstep(.5, .06, d) * vA * uOp;
-    if(a < .012) discard;
-    gl_FragColor = vec4(vec3(1.0), a);
-  }`;
-
 /* Imperative scene construction, called from an effect — random
    placement and three.js mutation are side effects by nature. */
-function buildInstrument(isMobile: boolean): Instrument {
+function buildInstrument(): Instrument {
   const fades: Fade[] = [];
   const spins: Spin[] = [];
   const dotTex = makeDotTexture();
-  const haloTex = makeHaloTexture();
-
-  /* — particle dust (GPU-drifted, twinkling) — */
-  const makeDust = ({
-    count,
-    depth,
-    size,
-    opacity,
-    drift,
-  }: {
-    count: number;
-    depth: [number, number];
-    size: number;
-    opacity: number;
-    drift: number;
-  }): DustLayer => {
-    const pos = new Float32Array(count * 3);
-    const seed = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 230;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 130;
-      pos[i * 3 + 2] = depth[0] + Math.random() * (depth[1] - depth[0]);
-      seed[i] = Math.random();
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-    const mat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uSize: { value: size },
-        uOp: { value: opacity },
-        uDrift: { value: drift },
-      },
-      vertexShader: DUST_VERT,
-      fragmentShader: DUST_FRAG,
-    });
-    return { points: new THREE.Points(geo, mat), mat };
-  };
-  const dust = [
-    makeDust({
-      count: isMobile ? 260 : 850,
-      depth: [-55, 15],
-      size: isMobile ? 1.7 : 2.1,
-      opacity: 0.5,
-      drift: 1,
-    }),
-    makeDust({
-      count: isMobile ? 48 : 180,
-      depth: [8, 54],
-      size: isMobile ? 1.5 : 2.3,
-      opacity: 0.22,
-      drift: 1.65,
-    }),
-  ];
-  const halos: Halo[] = [0.56, 0.25].map((opacity) => {
-    const mat = new THREE.SpriteMaterial({
-      color: 0xffffff,
-      map: haloTex,
-      transparent: true,
-      opacity,
-      depthWrite: false,
-      depthTest: false,
-    });
-    return { sprite: new THREE.Sprite(mat), mat };
-  });
 
   /* — left orbital cluster: dotted arcs + one dashed ring — */
   const orbit = new THREE.Group();
@@ -272,11 +208,11 @@ function buildInstrument(isMobile: boolean): Instrument {
 
   gauge.add(new THREE.LineLoop(circleGeo(1.6, 24), lineMat(0.8)));
 
-  return { dust, halos, orbit, gauge, fades, spins, dotTex, haloTex };
+  return { orbit, gauge, fades, spins, dotTex };
 }
 
 function disposeInstrument(built: Instrument) {
-  [...built.dust.map(({ points }) => points), ...built.halos.map(({ sprite }) => sprite), built.orbit, built.gauge].forEach((root) =>
+  [built.orbit, built.gauge].forEach((root) =>
     root.traverse((o) => {
       const obj = o as THREE.Mesh;
       obj.geometry?.dispose();
@@ -286,26 +222,31 @@ function disposeInstrument(built: Instrument) {
     })
   );
   built.dotTex.dispose();
-  built.haloTex.dispose();
 }
 
-function InstrumentLayer({ isMobile, parallax }: { isMobile: boolean; parallax: boolean }) {
+function InstrumentLayer({
+  isMobile,
+  parallax,
+}: {
+  isMobile: boolean;
+  parallax: boolean;
+}) {
   const { scene, invalidate } = useThree();
   const built = useRef<Instrument | null>(null);
   const pointer = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const time = useRef(0);
 
   useEffect(() => {
-    const inst = buildInstrument(isMobile);
-    scene.add(...inst.dust.map(({ points }) => points), ...inst.halos.map(({ sprite }) => sprite), inst.orbit, inst.gauge);
+    const inst = buildInstrument();
+    scene.add(inst.orbit, inst.gauge);
     built.current = inst;
     invalidate(); // ensure the one static frame under frameloop="demand"
     return () => {
-      scene.remove(...inst.dust.map(({ points }) => points), ...inst.halos.map(({ sprite }) => sprite), inst.orbit, inst.gauge);
+      scene.remove(inst.orbit, inst.gauge);
       disposeInstrument(inst);
       built.current = null;
     };
-  }, [isMobile, scene, invalidate]);
+  }, [scene, invalidate]);
 
   /* mouse parallax — lerped, disabled on touch / reduced motion */
   useEffect(() => {
@@ -326,7 +267,6 @@ function InstrumentLayer({ isMobile, parallax }: { isMobile: boolean; parallax: 
     time.current += dt;
     const t = time.current;
 
-    inst.dust.forEach(({ mat }) => (mat.uniforms.uTime.value = t));
     inst.spins.forEach((s) => (s.obj.rotation.z += s.sp * dt));
     inst.fades.forEach((f) => (f.mat.opacity = Math.max(0, f.base + f.amp * Math.sin(t * f.sp + f.ph))));
 
@@ -337,10 +277,6 @@ function InstrumentLayer({ isMobile, parallax }: { isMobile: boolean; parallax: 
     inst.gauge.position.set(ww * 0.52, isMobile ? -wh * 0.3 : -wh * 0.04, 0);
     inst.orbit.scale.setScalar((isMobile ? wh * 0.5 : wh * 0.62) / 47);
     inst.orbit.position.set(-ww * 0.52, -wh * 0.16, -8);
-    inst.halos[0].sprite.position.set(ww * 0.52, isMobile ? -wh * 0.3 : -wh * 0.04, -14);
-    inst.halos[0].sprite.scale.setScalar(isMobile ? wh * 1.06 : wh * 1.44);
-    inst.halos[1].sprite.position.set(-ww * 0.46, -wh * 0.2, -16);
-    inst.halos[1].sprite.scale.setScalar(isMobile ? wh * 0.7 : wh * 0.92);
 
     const M = pointer.current;
     M.x += (M.tx - M.x) * 0.04;
@@ -353,46 +289,123 @@ function InstrumentLayer({ isMobile, parallax }: { isMobile: boolean; parallax: 
   return null;
 }
 
+function readVisualEnvironment(): VisualEnvironment {
+  const nav = navigator as Navigator & {
+    connection?: { saveData?: boolean };
+    deviceMemory?: number;
+  };
+  const isMobile = innerWidth < 768;
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData = nav.connection?.saveData === true;
+  const memory = nav.deviceMemory ?? 8;
+  const cores = nav.hardwareConcurrency ?? 8;
+
+  const quality: VisualQuality =
+    reduced || saveData || memory <= 2 || (isTouch && cores <= 4)
+      ? "low"
+      : isMobile || isTouch || innerWidth < 1024 || memory <= 4 || cores <= 6
+        ? "balanced"
+        : "high";
+
+  return {
+    isMobile,
+    reduced,
+    visible: document.visibilityState === "visible",
+    dpr: Math.min(devicePixelRatio || 1, quality === "high" ? 1.8 : quality === "balanced" ? 1.35 : 1),
+    quality,
+  };
+}
+
+function sameEnvironment(a: VisualEnvironment | null, b: VisualEnvironment) {
+  return (
+    a?.isMobile === b.isMobile &&
+    a.reduced === b.reduced &&
+    a.visible === b.visible &&
+    a.dpr === b.dpr &&
+    a.quality === b.quality
+  );
+}
+
 export function OlfactiveSystem() {
-  const [env, setEnv] = useState<{
-    isMobile: boolean;
-    isTouch: boolean;
-    reduced: boolean;
-    dpr: number;
-  } | null>(null);
+  const [env, setEnv] = useState<VisualEnvironment | null>(null);
 
   useEffect(() => {
-    const isMobile = innerWidth < 768;
-    // One-time client environment detection: the canvas cannot be
-    // server-rendered, so this mount gate is the intended pattern.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setEnv({
-      isMobile,
-      isTouch: matchMedia("(pointer: coarse)").matches,
-      reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-      dpr: Math.min(devicePixelRatio || 1, isMobile ? 1.5 : 2),
-    });
+    const update = () => {
+      const next = readVisualEnvironment();
+      setEnv((current) => (sameEnvironment(current, next) ? current : next));
+    };
+    const media = [
+      matchMedia("(pointer: coarse)"),
+      matchMedia("(prefers-reduced-motion: reduce)"),
+    ];
+
+    update();
+    addEventListener("resize", update, { passive: true });
+    document.addEventListener("visibilitychange", update);
+    media.forEach((query) => query.addEventListener("change", update));
+
+    return () => {
+      removeEventListener("resize", update);
+      document.removeEventListener("visibilitychange", update);
+      media.forEach((query) => query.removeEventListener("change", update));
+    };
   }, []);
+
+  useEffect(() => {
+    if (!env) return;
+    document.documentElement.dataset.visualQuality = env.quality;
+    return () => {
+      delete document.documentElement.dataset.visualQuality;
+    };
+  }, [env]);
 
   if (!env) return null;
 
+  const galaxyProfile = GALAXY_PROFILES[env.reduced ? "low" : env.quality];
+  const staticVisual = env.reduced || env.quality === "low";
+  const pointerVisual = !env.reduced && env.quality === "high";
+
   return (
-    <Canvas
-      aria-hidden
-      /* prototype ran three r128 pre-color-management: no tone
-         mapping, linear output. flat+linear reproduces that exact
-         brightness for the low-opacity white line work. */
-      flat
-      linear
-      dpr={env.dpr}
-      camera={{ fov: 50, near: 0.1, far: 500, position: [0, 0, 100] }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
-      frameloop={env.reduced ? "demand" : "always"}
-      style={{ position: "fixed", inset: 0, zIndex: 0 }}
-    >
-      <color attach="background" args={["#030303"]} />
-      <fogExp2 attach="fog" args={["#030303", 0.01]} />
-      <InstrumentLayer isMobile={env.isMobile} parallax={!env.reduced && !env.isTouch} />
-    </Canvas>
+    <div className="olfactive-system" aria-hidden="true">
+      <Galaxy
+        className="olfactive-galaxy"
+        focal={GALAXY_FOCAL}
+        rotation={GALAXY_ROTATION}
+        density={galaxyProfile.density}
+        glowIntensity={galaxyProfile.glowIntensity}
+        starSpeed={galaxyProfile.starSpeed}
+        speed={galaxyProfile.speed}
+        twinkleIntensity={galaxyProfile.twinkleIntensity}
+        rotationSpeed={galaxyProfile.rotationSpeed}
+        saturation={0}
+        hueShift={0}
+        transparent
+        autoCenterRepulsion={0}
+        disableAnimation={staticVisual}
+        mouseInteraction={pointerVisual}
+        mouseRepulsion={pointerVisual}
+        repulsionStrength={0.7}
+      />
+      <Canvas
+        className="olfactive-instrument"
+        /* The original Three.js instrument remains a transparent technical
+           layer above Galaxy; critical content stays in HTML. */
+        flat
+        linear
+        dpr={env.dpr}
+        camera={{ fov: 50, near: 0.1, far: 500, position: [0, 0, 100] }}
+        gl={{
+          alpha: true,
+          antialias: env.quality === "high",
+          powerPreference: env.quality === "high" ? "high-performance" : "default",
+        }}
+        frameloop={staticVisual || !env.visible ? "demand" : "always"}
+        onCreated={({ gl }) => gl.setClearColor(0x030303, 0)}
+      >
+        <fogExp2 attach="fog" args={["#030303", env.quality === "high" ? 0.011 : 0.01]} />
+        <InstrumentLayer isMobile={env.isMobile} parallax={pointerVisual} />
+      </Canvas>
+    </div>
   );
 }

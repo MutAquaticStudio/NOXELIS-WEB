@@ -141,6 +141,15 @@ textarea::placeholder {
   animation:scan 17s linear infinite}
 @keyframes scan{0%{top:-2%}100%{top:102%}}
 
+/* The WebGL layer publishes a device-aware tier. Keep the atmosphere rich on
+   desktop, then progressively remove independent compositor work on devices
+   where the canvas already owns most of the visual budget. */
+html[data-visual-quality="balanced"] .fx-vignette::after{opacity:.52;animation-duration:30s}
+html[data-visual-quality="balanced"] .fx-grain{opacity:.26;animation-duration:4.8s}
+html[data-visual-quality="low"] .fx-vignette::after{animation:none;opacity:.38}
+html[data-visual-quality="low"] .fx-grain{opacity:.2;animation:none}
+html[data-visual-quality="low"] .fx-scanline{display:none}
+
 /* Global technical frame — sharp SVG/CSS layer, never WebGL */
 .tech-frame{position:fixed;inset:0;z-index:3;pointer-events:none}
 .frame-inset{position:absolute;inset:16px;border:1px solid rgba(255,255,255,.045)}
@@ -171,11 +180,12 @@ textarea::placeholder {
 .boot-meta{font-size:9px;letter-spacing:.32em;color:var(--dim);margin-top:14px}
 
 /* ── Navigation ───────────────────────────────────────────────── */
+.nav-sentinel{position:absolute;top:41px;left:0;width:1px;height:1px;pointer-events:none}
 .nav{position:fixed;top:0;left:0;right:0;z-index:60;
   display:flex;align-items:center;justify-content:space-between;
   padding:24px var(--pad-x);transition:padding .45s var(--ease),background .45s,border-color .45s;
   border-bottom:1px solid transparent}
-.nav.scrolled{padding:14px var(--pad-x);background:rgba(3,3,3,.72);
+.nav.scrolled{padding:14px var(--pad-x);background:rgba(3,3,3,.82);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom-color:var(--line-soft)}
 .nav-brand{font:400 15px var(--font-display);letter-spacing:.38em;color:var(--text);white-space:nowrap}
 .nav-brand em{font-style:normal;color:var(--muted);font-size:10.5px;letter-spacing:.24em;
@@ -192,8 +202,9 @@ textarea::placeholder {
 .nav-links a.active::after{width:100%;background:rgba(255,255,255,.45)}
 .nav-cart{display:flex;align-items:center;gap:10px;margin-left:30px;
   font:400 10.5px var(--font-mono);letter-spacing:.24em;color:var(--text);
-  border:1px solid var(--line);padding:9px 16px;transition:border-color .35s,box-shadow .35s}
+  min-height:42px;border:1px solid var(--line);padding:9px 16px;transition:border-color .35s,box-shadow .35s,transform .2s var(--ease)}
 .nav-cart:hover{border-color:var(--line-bright);box-shadow:0 0 18px rgba(255,255,255,.06)}
+.nav-cart:active{transform:translateY(1px)}
 .nav-cart b{font-weight:500;min-width:12px;text-align:center;transition:transform .3s}
 .nav-cart.pulse b{animation:pulse .5s var(--ease)}
 @keyframes pulse{40%{transform:scale(1.6)}}
@@ -224,7 +235,7 @@ main{position:relative;z-index:10}
 [hidden]{display:none!important}
 
 /* ── Hero ─────────────────────────────────────────────────────── */
-.hero{position:relative;min-height:100vh;min-height:100svh;
+.hero{position:relative;min-height:100dvh;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;padding:110px var(--pad-x) 80px}
 .logo{position:relative;display:inline-block}
@@ -257,15 +268,16 @@ main{position:relative;z-index:10}
 .hero-rule.l b{right:-2px}.hero-rule.r b{left:-2px}
 
 .hero-cta{display:flex;gap:18px;margin-top:clamp(34px,5vw,58px);flex-wrap:wrap;justify-content:center}
-.btn{position:relative;font:400 10.5px var(--font-mono);letter-spacing:.26em;
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:52px;font:400 10.5px var(--font-mono);letter-spacing:.26em;
   padding:17px 32px 17px 34px;border:1px solid var(--line);color:var(--text);
-  transition:border-color .5s var(--ease),letter-spacing .5s var(--ease),box-shadow .5s,background .5s;
+  transition:border-color .5s var(--ease),letter-spacing .5s var(--ease),box-shadow .5s,background .5s,transform .2s var(--ease);
   overflow:hidden}
 .btn::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:24%;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);
   transform:skewX(-18deg);transition:left .8s var(--ease)}
 .btn:hover{border-color:var(--line-bright);letter-spacing:.4em;
   box-shadow:0 0 26px rgba(255,255,255,.07)}
+.btn:active{transform:translateY(1px)}
 .btn:hover::after{left:120%}
 .btn.solid{background:rgba(255,255,255,.06)}
 .btn .cb{opacity:.5}
@@ -354,13 +366,15 @@ main{position:relative;z-index:10}
 .bespoke-readout>div{display:flex;justify-content:space-between;gap:18px;padding:13px 0;border-bottom:1px solid var(--line-soft)}
 .bespoke-readout span{font:400 10px var(--font-mono);letter-spacing:.2em;color:var(--dim)}
 .bespoke-readout b{font:400 10px var(--font-mono);letter-spacing:.16em;color:var(--silver);text-align:right}
-.bespoke-panel{border:1px solid var(--line-soft);background:var(--panel);padding:clamp(22px,4vw,42px)}
-.bespoke-form{display:grid;gap:22px}
-.bespoke-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.bespoke-form label{display:grid;gap:7px;font:400 10px var(--font-mono);letter-spacing:.16em;color:var(--dim)}
+.bespoke-panel{border:1px solid var(--line-soft);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025) 46%,rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.16);padding:clamp(22px,4vw,42px)}
+.bespoke-form{display:grid;gap:26px}
+.bespoke-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bespoke-form label{display:grid;gap:8px;font:400 10.5px/1.4 var(--font-mono);letter-spacing:.16em;color:var(--muted)}
 .bespoke-form label b{font:400 10px var(--font-mono);color:var(--silver)}
-.bespoke-form input,.bespoke-form textarea{width:100%;background:rgba(255,255,255,.025);border:1px solid var(--line);color:var(--text);font:400 14px var(--font-mono);letter-spacing:.035em;padding:13px;outline:none;transition:border-color .35s var(--ease);resize:vertical}
-.bespoke-form input:focus,.bespoke-form textarea:focus{border-color:var(--line-bright)}
+.bespoke-form input,.bespoke-form textarea{width:100%;min-height:48px;background:rgba(0,0,0,.2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.035);color:var(--text);font:400 14px var(--font-mono);letter-spacing:.035em;padding:13px;outline:none;transition:border-color .35s var(--ease),background .35s var(--ease),box-shadow .35s var(--ease);resize:vertical}
+.bespoke-form textarea{min-height:168px}
+.bespoke-form input:hover,.bespoke-form textarea:hover{border-color:rgba(255,255,255,.32)}
+.bespoke-form input:focus,.bespoke-form textarea:focus{border-color:var(--line-bright);background:rgba(255,255,255,.045);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 3px rgba(255,255,255,.055)}
 .bespoke-full-field,.bespoke-budget{max-width:100%}
 .bespoke-budget{width:min(100%,250px)}
 .bespoke-submit{justify-self:start;margin-top:6px}
@@ -400,9 +414,10 @@ footer{position:relative;z-index:10;border-top:1px solid var(--line-soft);
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
   gap:1px;background:var(--line-soft);border:1px solid var(--line-soft)}
 .card{position:relative;background:rgba(5,5,5,.62);padding:30px 30px 26px;
-  cursor:pointer;transition:background .5s,transform .6s var(--ease)}
-.card:hover,.card:focus-visible{background:rgba(9,9,9,.8);transform:translateY(-3px)}
-.card:hover .cb,.card:focus-visible .cb{opacity:1;width:20px;height:20px}
+  transition:background .5s,transform .6s var(--ease)}
+.card:hover,.card:focus-within{background:rgba(9,9,9,.8);transform:translateY(-3px)}
+.card:hover .cb,.card:focus-within .cb{opacity:1;width:20px;height:20px}
+.card-dossier-link{display:block;color:inherit}
 .card-top{display:flex;justify-content:space-between;align-items:center;
   font-size:10.5px;letter-spacing:.2em;color:var(--silver)}
 .tag{font-size:10px;letter-spacing:.2em;color:var(--muted);
@@ -432,7 +447,7 @@ footer{position:relative;z-index:10;border-top:1px solid var(--line-soft);
 .price{font:300 21px var(--font-display);letter-spacing:.1em}
 .price span{font:400 10px var(--font-mono);color:var(--dim);letter-spacing:.16em}
 .card-actions{display:flex;gap:8px}
-.btn-min{font:400 10px var(--font-mono);letter-spacing:.18em;color:var(--silver);
+.btn-min{display:inline-flex;align-items:center;justify-content:center;min-height:40px;font:400 10.5px var(--font-mono);letter-spacing:.18em;color:var(--silver);
   border:1px solid var(--line);padding:10px 14px;transition:.4s}
 .btn-min:hover{border-color:var(--line-bright);color:var(--text);
   box-shadow:0 0 14px rgba(255,255,255,.06)}
